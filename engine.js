@@ -1,0 +1,91 @@
+export const opp=c=>c==="w"?"b":"w";
+export const nm=i=>"abcdefgh"[i&7]+((i>>3)+1);
+const inb=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
+const W=c=>c==="w"?"White":"Black";
+export function setup(){
+ const b=Array(64).fill(null),row="RNBQKBNR";
+ for(let f=0;f<8;f++){b[f]={t:row[f],c:"w"};b[8+f]={t:"P",c:"w"};b[48+f]={t:"P",c:"b"};b[56+f]={t:row[f],c:"b"};}
+ return b;
+}
+export function newState(clockOn){
+ return {b:setup(),turn:"w",kc:{w:0,b:0},quiet:0,skips:{w:0,b:0},clk:{w:180000,b:180000},clockOn:!!clockOn,tl:Date.now(),log:[],over:null,last:null,n:0,started:true,draw:null};
+}
+export function moves(b,i){
+ const p=b[i],r=i>>3,f=i&7,out=[];
+ const add=(rr,ff,mode)=>{
+  if(!inb(rr,ff))return false;const t=b[rr*8+ff];
+  if(!t){if(mode!=="c")out.push(rr*8+ff);return true;}
+  if(t.c!==p.c&&mode!=="m")out.push(rr*8+ff);
+  return false;
+ };
+ const slide=ds=>{for(const[dr,df]of ds){let rr=r+dr,ff=f+df;while(add(rr,ff,"a")){rr+=dr;ff+=df;}}};
+ const O=[[1,0],[-1,0],[0,1],[0,-1]],D=[[1,1],[1,-1],[-1,1],[-1,-1]];
+ if(p.t==="R")slide(O);
+ else if(p.t==="B")slide(D);
+ else if(p.t==="Q")slide(O.concat(D));
+ else if(p.t==="K")for(const[dr,df]of O.concat(D))add(r+dr,f+df,"a");
+ else if(p.t==="N")for(const[dr,df]of[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]])add(r+dr,f+df,"a");
+ else{
+  const d=p.c==="w"?1:-1,st=p.c==="w"?1:6;
+  const free=(rr,ff)=>inb(rr,ff)&&!b[rr*8+ff];
+  if(free(r+d,f)){out.push((r+d)*8+f);if(r===st&&free(r+2*d,f))out.push((r+2*d)*8+f);}
+  if(free(r-d,f))out.push((r-d)*8+f);
+  const friend=O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c);
+  for(const df of[-1,1]){
+   if(friend)add(r,f+df,"m");
+   add(r,f+df,"c");add(r+d,f+df,"c");add(r-d,f+df,"c");
+  }
+ }
+ return out;
+}
+export const all=(b,c)=>{const o=[];b.forEach((p,i)=>{if(p&&p.c===c)moves(b,i).forEach(t=>o.push([i,t]));});return o;};
+export const hasMoves=(b,c)=>b.some((p,i)=>p&&p.c===c&&moves(b,i).length);
+export const kingHit=(b,c)=>{const k=b.findIndex(p=>p&&p.t==="K"&&p.c===c);return all(b,opp(c)).some(([,y])=>y===k);};
+const stal=n=>W(n)+" has no legal moves. "+W(opp(n))+" wins.";
+
+export function clockTick(S,now){
+ if(!S.clockOn||S.over||!S.started)return;
+ const dt=now-S.tl,c=S.turn;S.tl=now;S.clk[c]-=dt;
+ if(S.clk[c]<=0){
+  S.skips[c]=9;S.clk[c]+=60000;S.turn=opp(c);S.n++;
+  S.log.push(W(c)+" is out of time and forfeits 10 turns");
+  if(!hasMoves(S.b,S.turn))S.over=stal(S.turn);
+ }
+}
+export function play(S,from,to,now){
+ const b=S.b,p=b[from],cap=b[to],me=S.turn,you=opp(me);
+ b[to]=p;b[from]=null;
+ if(p.t==="P"&&(to>>3)===(me==="w"?7:0))p.t="N";
+ S.n++;S.log.push(nm(from)+nm(to)+(cap?"x":""));S.last=[from,to];S.draw=null;
+ if(cap){S.quiet=0;S.clk[me]+=30000;}else S.quiet++;
+ if(p.t==="K")S.kc[me]=cap?0:S.kc[me]+1;
+ const cnt=c=>b.filter(x=>x&&x.c===c).length;
+ if(cap&&cap.t==="K")S.over=W(me)+" captured the king and wins!";
+ else if(S.kc[me]>=10)S.over=W(me)+"'s king made 10 moves without a capture. "+W(you)+" wins.";
+ else if(cnt(you)===1&&b.some(x=>x&&x.c===you&&x.t==="K"))S.over=W(you)+" has only a king left. "+W(me)+" wins.";
+ else if(S.quiet>=100)S.over="Draw: fifty moves without a capture.";
+ let n=you;
+ if(!S.over&&S.skips[you]>0){S.skips[you]--;n=me;}
+ S.turn=n;S.tl=now;
+ if(!S.over&&!hasMoves(b,n))S.over=stal(n);
+}
+
+/* Анализатор: глубина 2 (мой ход + лучший ответ), материал. Король = победа/поражение. */
+const V={P:1,N:3,B:3,R:5,Q:9,K:0};
+const mv=(b,f,t)=>{const n=b.slice(),p={...n[f]};if(p.t==="P"&&(t>>3)===(p.c==="w"?7:0))p.t="N";n[t]=p;n[f]=null;return n;};
+const ev=(b,c)=>{let s=0,k=0,e=0;for(const p of b)if(p){s+=(p.c===c?1:-1)*V[p.t];if(p.t==="K")p.c===c?k=1:e=1;}return !e?1e4:!k?-1e4:s;};
+const sc=(b,f,t,c)=>{
+ const n=mv(b,f,t);if(ev(n,c)>=1e4)return 1e4;
+ const r=all(n,opp(c));if(!r.length)return ev(n,c);
+ let m=1e5;for(const[x,y]of r)m=Math.min(m,ev(mv(n,x,y),c));return m;
+};
+export function analyze(b,f,t){
+ const c=b[f].c,L=all(b,c),S=L.map(([x,y])=>[sc(b,x,y,c),x,y]).sort((a,z)=>z[0]-a[0]);
+ const pl=S.find(s=>s[1]===f&&s[2]===t)[0],best=S[0][0],loss=best-pl,gap=S.length>1?best-S[1][0]:0;
+ const att=all(mv(b,f,t),opp(c)).some(([,y])=>y===t);
+ if(L.length===1)return"forced";
+ if(loss>=3)return"blunder";if(loss>=1.5)return"mistake";if(loss>=.5)return"inacc";
+ if(loss===0&&gap>=2&&att&&V[b[f].t]>=3)return"brill";
+ if(loss===0&&gap>=2)return"great";
+ return loss===0?"best":"good";
+}

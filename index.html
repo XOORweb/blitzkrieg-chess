@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blitzkrieg Chess</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#fff;color:#14202b;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#ttl{position:fixed;top:10px;left:14px;font-weight:800;font-size:18px;z-index:20;background:#fff;padding:0 4px}
+main{max-width:600px;margin:0 auto;padding:52px 20px 48px}
+button,input,select{font:inherit;font-size:14px;border:1px solid #14202b;background:#fff;color:#14202b;padding:6px 10px;cursor:pointer}
+button:hover{background:#e4eef8}button.pri{background:#14202b;color:#fff}
+input[type=text]{cursor:text}input[type=checkbox]{accent-color:#14202b}
+label{display:block;margin:10px 0}label select,label input[type=text]{margin-left:8px}
+h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:568px;aspect-ratio:1;border:1px solid #14202b;margin:6px 0}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,9vw,54px);line-height:1;cursor:pointer;user-select:none}
+.sq.hb{z-index:8}
+.l{background:#f4f8fc}.d{background:#b5cce3}
+.last{box-shadow:inset 0 0 0 100px rgba(90,150,230,.28)}.sel{box-shadow:inset 0 0 0 100px rgba(90,150,230,.5)}
+.hint::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,50,90,.28)}
+.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(20,50,90,.28)}
+.p{position:relative;z-index:1}
+.w{color:#fff;text-shadow:1px 0 #14202b,-1px 0 #14202b,0 1px #14202b,0 -1px #14202b}
+.b{color:#14202b}
+.co{position:absolute;font-size:10px;font-weight:700;font-style:normal;color:#5b7690;pointer-events:none}
+.co.r{left:2px;top:1px}.co.f{right:3px;bottom:0}
+.bdg{position:absolute;right:-10px;top:-10px;z-index:9;width:26px;height:26px;border-radius:50%;color:#fff;font:800 13px/26px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+.pl{display:flex;justify-content:space-between;font-size:14px;padding:2px 0;max-width:568px}
+.pl b{font-variant-numeric:tabular-nums}
+#st{font-weight:700;margin-top:8px}#al{min-height:1.5em}
+.mv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.mv input{width:80px}
+#lg{font:12px/1.5 ui-monospace,Menlo,monospace;color:#5b6b7a;word-break:break-word;max-height:96px;overflow:auto}
+#er{font-size:12px;color:#ca3431}
+section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
+.rules h3{margin:18px 0 4px;font-size:17px}.rules h4{margin:12px 0 4px;font-size:15px}
+.rules ul,.rules ol{margin:4px 0;padding-left:22px}.rules table{border-collapse:collapse;margin:6px 0}
+.rules td{border:1px solid #b5cce3;padding:4px 8px;vertical-align:top}.rules td:first-child{font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+<b id="ttl">Blitzkrieg Chess</b>
+<main>
+<section id="setup">
+ <h2>New game</h2>
+ <label>Mode <select id="md"><option value="l">Local (one screen)</option><option value="o">Online</option></select></label>
+ <div id="on" hidden>
+  <label>Room code <input type="text" id="rm" maxlength="12" placeholder="empty = new room"></label>
+  <label>My side <select id="sd"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+  <small>Side and clock are taken from whoever creates the room.</small>
+ </div>
+ <label><input type="checkbox" id="cck"> Clock (3 min, +30 s per capture)</label>
+ <label><input type="checkbox" id="can" checked> Move analysis</label>
+ <label><input type="checkbox" id="csn" checked> Sounds</label>
+ <button class="pri" id="go">Play</button>
+</section>
+
+<section id="game" hidden>
+ <div class="pl"><span id="nt"></span><b id="ct"></b></div>
+ <div id="bd"></div>
+ <div class="pl"><span id="nb"></span><b id="cb"></b></div>
+ <div id="st"></div><div id="al"></div>
+ <div class="mv">
+  <input type="text" id="mi" placeholder="e2e4" aria-label="Move"><button id="mg">Move</button>
+  <button id="dr">Draw</button><button id="rs">Resign</button><button id="cp">Copy moves</button><button id="lk" hidden>Invite link</button><button id="nw">New game</button>
+  <span id="er"></span>
+ </div>
+ <div id="lg"></div>
+</section>
+
+<section class="rules">
+<h2>Blitzkrieg Chess Rules</h2>
+<p>A variation of chess, devised to be more enjoyable and closer to reality.</p>
+<p><i>If a rule isn't listed there, it does not exist.</i></p>
+
+<h3>1. Objective of the Game</h3>
+<p>You win if any of the following occurs:</p>
+<ol>
+<li><b>You capture the opponent's King.</b> The King can be captured just like any other piece (see section 3).</li>
+<li><b>You force the opponent into a state with no legal moves (stalemate).</b> If the player whose turn it is cannot make any legal move, the <i>other</i> player wins</li>
+<li><b>The opponent's King is left with no other pieces.</b> A player whose King is the only remaining piece loses immediately.</li>
+<li><b>The opponent's King moves ten times total without making a capture.</b> That player loses.</li>
+</ol>
+<p>The game ends in a draw only according to the rules described in section 4.</p>
+
+<h3>2. Board Setup</h3>
+<ul>
+<li>An 8x8 board, consisting of sixty-four squares of alternating colors (white and black).</li>
+<li>The columns are numbered (a through h), and the rows are numbered (1 through 8).</li>
+<li>Each side has sixteen pieces: one King, one Queen, two Rooks, two Bishops, two Knights, and eight Pawns.</li>
+<li><b>White</b> (on the lower side, ranks 1 and 2): Rooks on a1 and h1, Knights on b1 and g1, Bishops on c1 and f1, the Queen on d1 (on a square of her own color), and the King on e1. Eight pawns on rank 2.</li>
+<li><b>Black</b> (at the top, on ranks 7 and 8): the arrangement is a mirror image of the previous one</li>
+<li><b>White moves first</b>, then the players take turns. When it is your turn, you must make a move</li>
+</ul>
+
+<h3>3. Movement of the Pieces</h3>
+<table>
+<tr><td>King</td><td>One square in any direction (including diagonally). Like other pieces, it can be captured, see the rules of that below.</td></tr>
+<tr><td>Queen</td><td>Any number of squares in a straight line: horizontally, vertically, or diagonally.</td></tr>
+<tr><td>Rook</td><td>Any number of squares horizontally or vertically.</td></tr>
+<tr><td>Bishop</td><td>Any number of squares diagonally. A bishop always remains on the same color square on which it started.</td></tr>
+<tr><td>Knight</td><td>Moves in an L-shape: two squares in one direction, then one square at a right angle. It jumps over other pieces.</td></tr>
+<tr><td>Pawns</td><td>See below.</td></tr>
+</table>
+
+<h4>Pawns</h4>
+<ul>
+<li>A pawn moves one square forward, provided the square is empty; likewise, it moves one square backward, provided that square is empty.</li>
+<li>From its starting position, it may advance two squares, provided both squares are empty.</li>
+<li>It captures an enemy one square diagonally forward or backward, or laterally (to the side).</li>
+<li>If a pawn stands adjacent to another friendly piece (vertically or horizontally), it may move laterally.</li>
+<li>If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to a knight</li>
+</ul>
+
+<h4>The king</h4>
+<p>In standard chess, if a King is placed in "checkmate" (meaning it has no escape), you win immediately; here, however, the situation is slightly different.</p>
+<ul>
+<li><b>The King can be captured</b> just like any other piece. If the opponent's King is captured, the game ends immediately, resulting in a win.</li>
+<li><b>No move is prohibited due to threats against the King.</b> The King may move into a square that is under attack by the opponent. Any piece may be moved, even if doing so exposes one's own King to the risk of capture.</li>
+<li><b>When your King is under attack,</b> you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn, and you will lose the game, not if he wants to do that, for some reason.</li>
+<li><b>The King alone leads to defeat.</b> If a player has no pieces remaining other than the King, they lose the game immediately.</li>
+<li><b>If a player moves their King ten times</b> without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning.</li>
+</ul>
+
+<h3>4. Draw</h3>
+<ul>
+<li><b>If fifty consecutive moves are made by both sides without any piece being captured</b>, the game is declared a draw.</li>
+<li><b>Draw by agreement:</b> A player may offer a draw to their opponent at any time.</li>
+</ul>
+
+<h3>5. Timer</h3>
+<p>In standard chess (whether in blitz or rapid games), a clock is used; here, however, a clock is not required, though it is not prohibited.</p>
+<ul>
+<li><b>Each player is allotted three minutes at the start.</b> While a player considers their move, time elapses; once the move is completed, the clock switches to measure the opponent's time.</li>
+<li><b>Whenever an opponent's piece is captured, thirty seconds are added to the player's time.</b></li>
+<li><b>When a player's time runs out, they must forfeit ten turns (moves); subsequently, one minute is added to their time.</b></li>
+</ul>
+</section>
+</main>
+<script type="module">
+import {newState,moves,play,clockTick,analyze,kingHit,opp,nm} from "./engine.js";
+const WS_BASE="wss://blitz-rooms.blitzkrieg-chess.workers.dev";
+const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+const LB={brill:["!!","Brilliant","#1baca6"],great:["!","Great move","#5c8bb0"],best:["★","Best move","#96bc4b"],good:["✓","Good move","#96af8b"],inacc:["?!","Inaccuracy","#f7c631"],mistake:["?","Mistake","#ffa459"],blunder:["??","Blunder","#fa412d"],forced:["▪","Only move","#96af8b"]};
+let S=null,cfg={},ws=null,you=null,recv=0,sel=null,fx=null,flip=false,sy=0;
+
+let AC;
+function snd(k){
+ if(!cfg.sn)return;try{AC=AC||new AudioContext();}catch{return;}
+ const t=AC.currentTime,T=(f,d,v,ty,o=0)=>{const a=AC.createOscillator(),g=AC.createGain();a.type=ty;a.frequency.setValueAtTime(f,t+o);a.frequency.exponentialRampToValueAtTime(f*.5,t+o+d);g.gain.setValueAtTime(v,t+o);g.gain.exponentialRampToValueAtTime(.001,t+o+d);a.connect(g);g.connect(AC.destination);a.start(t+o);a.stop(t+o+d);};
+ if(k==="move")T(260,.08,.5,"triangle");
+ else if(k==="cap"){T(200,.12,.7,"square");T(500,.04,.25,"triangle");}
+ else if(k==="check"){T(700,.1,.35,"sine");T(700,.1,.35,"sine",.13);}
+ else if(k==="start"){T(440,.15,.3,"sine");T(660,.2,.3,"sine",.14);}
+ else{T(523,.4,.3,"sine");T(659,.4,.3,"sine",.1);T(784,.5,.3,"sine",.2);}
+}
+const fmt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+const WN=c=>c==="w"?"White":"Black";
+
+function clocks(){
+ if(!S)return;
+ for(const[el,c]of[["ct",flip?"w":"b"],["cb",flip?"b":"w"]]){
+  let v=S.clk[c];if(cfg.on&&S.started&&!S.over&&S.turn===c)v-=Date.now()-recv;
+  $(el).textContent=S.clockOn?fmt(v):"";
+ }
+}
+function render(){
+ const bd=$("bd");bd.innerHTML="";const tg=sel!=null?moves(S.b,sel):[];
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+  const r=flip?y:7-y,f=flip?7-x:x,i=r*8+f,p=S.b[i],d=document.createElement("div"),bg=fx&&fx.k&&fx.t===i;
+  d.className="sq "+((r+f)%2?"l":"d")+(sel===i?" sel":"")+(S.last&&S.last.includes(i)?" last":"")+(tg.includes(i)?(p?" cap":" hint"):"")+(bg?" hb":"");
+  d.dataset.i=i;
+  if(p)d.innerHTML=`<span class="p ${p.c}">${SYM[p.t]}\uFE0E</span>`;
+  if(x===0)d.insertAdjacentHTML("beforeend",`<i class="co r">${r+1}</i>`);
+  if(y===7)d.insertAdjacentHTML("beforeend",`<i class="co f">${"abcdefgh"[f]}</i>`);
+  if(bg)d.insertAdjacentHTML("beforeend",`<i class="bdg" style="background:${LB[fx.k][2]}">${LB[fx.k][0]}</i>`);
+  d.onclick=()=>click(i);bd.appendChild(d);
+ }
+ if(fx&&fx.anim){
+  fx.anim=0;const a=bd.querySelector(`[data-i="${fx.f}"]`).getBoundingClientRect(),s=bd.querySelector(`[data-i="${fx.t}"] .p`);
+  if(s){const q=s.getBoundingClientRect();s.style.zIndex=5;s.style.transform=`translate(${a.left-q.left}px,${a.top-q.top}px)`;s.getBoundingClientRect();s.style.transition="transform .16s ease-out";s.style.transform="none";}
+ }
+ const top=flip?"w":"b",bot=flip?"b":"w";
+ $("nt").textContent=WN(top)+" · king "+S.kc[top]+"/10";$("nb").textContent=WN(bot)+" · king "+S.kc[bot]+"/10";
+ let t;
+ if(S.over)t=S.over;
+ else if(cfg.on&&!S.started)t="Waiting for opponent. Room code: "+cfg.room;
+ else t=WN(S.turn)+" to move"+(S.skips[opp(S.turn)]>0?" (opponent skips "+S.skips[opp(S.turn)]+" more)":"")+(cfg.on&&you==="s"?" · spectating":"")+(cfg.on&&S.draw&&S.draw!==you?" · opponent offers a draw (press Draw to accept)":"")+" · no capture "+S.quiet+"/100";
+ $("st").textContent=t;
+ $("lg").textContent=S.log.join(" ");$("lg").scrollTop=1e6;
+ clocks();
+}
+function set(ns){
+ const o=S;S=ns;recv=Date.now();
+ if(o&&ns.n===o.n+1&&ns.last){
+  const[f,t]=ns.last,m=o.turn,k=cfg.an&&o.b[f]?analyze(o.b,f,t):null;
+  fx={f,t,k,anim:1};sel=null;
+  snd(ns.over?"end":kingHit(ns.b,opp(m))?"check":o.b[t]?"cap":"move");
+  $("al").innerHTML=k?`${WN(m)}: <b style="color:${LB[k][2]}">${LB[k][0]} ${LB[k][1]}</b> (${nm(f)}${nm(t)})`:"";
+ }else if(o&&ns.n===o.n&&ns.turn===o.turn&&ns.over===o.over&&ns.log.length===o.log.length&&ns.draw===o.draw){clocks();return;}
+ render();
+}
+function click(i){
+ if(!S||S.over||cfg.on&&(!S.started||you!==S.turn))return;
+ const p=S.b[i];
+ if(sel!=null&&moves(S.b,sel).includes(i)){go(sel,i);return;}
+ sel=p&&p.c===S.turn?i:null;render();
+}
+function go(f,t){
+ sel=null;
+ if(cfg.on){ws.send(JSON.stringify({t:"move",from:f,to:t}));return;}
+ const L=S.log.length;clockTick(S,Date.now());
+ if(S.log.length!==L||S.over){render();return;}
+ const n=structuredClone(S);play(n,f,t,Date.now());set(n);
+}
+function connect(){
+ const sock=ws=new WebSocket(`${WS_BASE}/ws/${cfg.room}?side=${cfg.side}&clock=${cfg.clock?1:0}`);
+ sock.onmessage=e=>{const m=JSON.parse(e.data);you=m.you;flip=you==="b";set(m.S);};
+ sock.onclose=()=>{if(ws===sock&&S&&!S.over)$("st").textContent="Connection lost. Press New game and rejoin the room.";};
+ clearInterval(sy);sy=setInterval(()=>sock.readyState===1&&sock.send('{"t":"sync"}'),1000);
+}
+$("md").onchange=()=>$("on").hidden=$("md").value!=="o";
+$("go").onclick=()=>{
+ cfg={on:$("md").value==="o",clock:$("cck").checked,an:$("can").checked,sn:$("csn").checked,side:$("sd").value};
+ S=null;fx=null;sel=null;you=null;flip=false;$("al").textContent="";$("er").textContent="";
+ $("setup").hidden=true;$("game").hidden=false;$("lk").hidden=!cfg.on;
+ if(cfg.on){cfg.room=($("rm").value.trim()||Math.random().toString(36).slice(2,7)).toLowerCase().replace(/[^a-z0-9-]/g,"");$("st").textContent="Connecting…";snd("start");connect();}
+ else{S=newState(cfg.clock);snd("start");render();}
+};
+$("nw").onclick=()=>{const w=ws;ws=null;clearInterval(sy);if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
+$("dr").onclick=()=>{
+ if(!S||S.over)return;
+ if(cfg.on)ws.send('{"t":"draw"}');
+ else if(confirm("Do both players agree to a draw?")){const n=structuredClone(S);n.over="Draw by agreement.";set(n);}
+};
+$("rs").onclick=()=>{
+ if(!S||S.over||!confirm("Resign?"))return;
+ if(cfg.on)ws.send('{"t":"resign"}');
+ else{const n=structuredClone(S);n.over=WN(S.turn)+" resigned. "+WN(opp(S.turn))+" wins.";set(n);}
+};
+$("cp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.log.join(" ")).then(()=>$("er").textContent="Copied");
+$("lk").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+"?room="+cfg.room).then(()=>$("er").textContent="Link copied");
+function typed(){
+ const m=$("mi").value.trim().toLowerCase().match(/^([a-h][1-8])\s*-?\s*([a-h][1-8])$/),e=$("er");
+ if(!S||S.over){e.textContent="Game over";return;}
+ if(!m){e.textContent="Format: e2e4";return;}
+ const ix=s=>(s[1]-1)*8+"abcdefgh".indexOf(s[0]),a=ix(m[1]),z=ix(m[2]);
+ if(!S.b[a]||S.b[a].c!==S.turn||cfg.on&&(you!==S.turn||!S.started)||!moves(S.b,a).includes(z)){e.textContent="Illegal move";return;}
+ e.textContent="";$("mi").value="";go(a,z);
+}
+$("mg").onclick=typed;$("mi").onkeydown=e=>{if(e.key==="Enter")typed();};
+setInterval(()=>{
+ if(!S)return;
+ if(!cfg.on&&!S.over){const L=S.log.length;clockTick(S,Date.now());if(S.log.length!==L){render();return;}}
+ clocks();
+},250);
+const q=new URLSearchParams(location.search).get("room");
+if(q){$("md").value="o";$("on").hidden=false;$("rm").value=q;}
+</script>
+</body>
+</html>
