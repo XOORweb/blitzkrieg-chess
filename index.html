@@ -17,8 +17,8 @@ h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
 #bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:568px;aspect-ratio:1;border:1px solid #14202b;margin:6px 0}
 .sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,9vw,54px);line-height:1;cursor:pointer;user-select:none}
 .sq.hb{z-index:8}
-.l{background:#f4f8fc}.d{background:#b5cce3}
-.last{box-shadow:inset 0 0 0 100px rgba(90,150,230,.28)}.sel{box-shadow:inset 0 0 0 100px rgba(90,150,230,.5)}
+.l{background:#f4f8fc}.d{background:#3b5a7a}
+.last{box-shadow:inset 0 0 0 100px rgba(255, 255, 255, 1)}.sel{box-shadow:inset 0 0 0 100px rgba(90,150,230,.5)}
 .hint::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,50,90,.28)}
 .cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(20,50,90,.28)}
 .p{position:relative;z-index:1}
@@ -140,7 +140,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 </main>
 <script type="module">
 import {newState,moves,play,clockTick,analyze,kingHit,opp,nm} from "./engine.js";
-const WS_BASE="wss://blitz-rooms.blitzkrieg-chess.workers.dev";
+const WS_BASE="wss://blitz-rooms.x0or.workers.dev";
 const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
 const LB={brill:["!!","Brilliant","#1baca6"],great:["!","Great move","#5c8bb0"],best:["★","Best move","#96bc4b"],good:["✓","Good move","#96af8b"],inacc:["?!","Inaccuracy","#f7c631"],mistake:["?","Mistake","#ffa459"],blunder:["??","Blunder","#fa412d"],forced:["▪","Only move","#96af8b"]};
 let S=null,cfg={},ws=null,you=null,recv=0,sel=null,fx=null,flip=false,sy=0;
