@@ -1,3 +1,6 @@
+## This is a website for the Blitzkrieg Chess Modification
+You can try it out currently at https://blitzkrieg-chess.x0or.workers.dev/
+
 # Blitzkrieg Chess Rules
 A variation of chess, devised to be more enjoyable and closer to reality.
 *If a rule isn't listed there, it does not exist.*
