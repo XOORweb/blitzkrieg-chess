@@ -2,7 +2,7 @@ export const BOTS=[
  {id:"pigeon", name:"Pigeon",      elo:300, bio:"Look at that! A bird!", depth:1,qs:0,noise:6,  rnd:.55,ms:200},
  {id:"pusher", name:"David", elo:600, bio:"Holy greed",                       depth:1,qs:0,noise:2.5,rnd:.25,ms:200},
  {id:"someone",  name:"Marthin", elo:900, bio:"Whoever he is",              depth:2,qs:0,noise:1.5,rnd:.12,ms:300},
- {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all, however, not that good to be set by default",     depth:2,qs:1,noise:1.1,rnd:.08,ms:350,safe:true},
+ {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all",     depth:2,qs:1,noise:1.1,rnd:.08,ms:350,safe:true},
  {id:"average",    name:"Average",    elo:1200,bio:"Probably the same level as you",                                    depth:2,qs:2,noise:.8, rnd:.04,ms:400},
  {id:"mid",    name:"Mid",         elo:1500,bio:"Boring as hell",                  depth:3,qs:3,noise:.5, rnd:.01,ms:600},
  {id:"try",    name:"Tryhard",     elo:1800,bio:"Someone watched too much chess content",                            depth:3,qs:4,noise:.2, rnd:0,  ms:900},
