@@ -22,8 +22,8 @@ export function joinRoom(o){
 
  function host(){
   let side=o.side;if(side==="r")side=Math.random()<.5?"w":"b";
-  const S=newState(o.clock);S.started=false;S.host=side==="b"?"b":"w";
-  const hc=S.host,conns=new Map();
+  let S=newState(o.clock);S.started=false;S.host=side==="b"?"b":"w";
+  let hc=S.host;const conns=new Map();
   const pub=()=>{
    for(const[c,col]of conns)if(c.readyState==="open")try{c.send(JSON.stringify({S,you:col}));}catch{}
    o.onState(structuredClone(S),hc);
@@ -39,15 +39,23 @@ export function joinRoom(o){
    tick();
    const pl=c==="w"||c==="b";
    if(m.t==="move"&&!S.over&&S.started&&c===S.turn&&Number.isInteger(m.from)&&Number.isInteger(m.to)&&S.b[m.from]?.c===c&&moves(S.b,m.from).includes(m.to))play(S,m.from,m.to,now);
-   else if(m.t==="resign"&&pl&&!S.over)S.over=(c==="w"?"White":"Black")+" resigned. "+(c==="w"?"Black":"White")+" wins.";
+   else if(m.t==="resign"&&pl&&!S.over)S.over=(c==="w"?"White":"Black")+" resigned. "+(c==="w"?"Black":"White")+" wins.",S.win=c==="w"?"b":"w";
    else if(m.t==="draw"&&pl&&!S.over){if(S.draw&&S.draw!==c)S.over="Draw by agreement.";else S.draw=c;}
+   else if(m.t==="rematch"&&pl&&S.over){
+    if(S.rm&&S.rm!==c){
+     // both agreed: fresh board, players swap colours
+     const flipC=x=>x==="w"?"b":x==="b"?"w":x;
+     hc=flipC(hc);for(const[k,v]of conns)conns.set(k,flipC(v));
+     S=newState(o.clock);S.host=hc;
+    }else S.rm=c;
+   }
    pub();
   };
   api.send=m=>handle(m,hc);
   api.send=m=>handle(m,hc);
   onSignal=async({from,sdp})=>{
    const pc=mkpc();let dc=null;
-   const gone=()=>{if(dc)conns.delete(dc);pcs.delete(pc);pc.close();};
+   const gone=()=>{if(dc){if(S.rm&&S.rm===conns.get(dc)){S.rm=null;pub();}conns.delete(dc);}pcs.delete(pc);pc.close();};
    pc.onconnectionstatechange=()=>{if(["failed","closed"].includes(pc.connectionState))gone();};
    pc.ondatachannel=e=>{
     dc=e.channel;

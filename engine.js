@@ -81,16 +81,18 @@ const sc=(b,f,t,c)=>{
  const r=all(n,opp(c));if(!r.length)return ev(n,c);
  let m=1e5;for(const[x,y]of r)m=Math.min(m,ev(mv(n,x,y),c));return m;
 };
-export function analyze(b,f,t){
+export function review(b,f,t){
  const c=b[f].c,L=all(b,c),S=L.map(([x,y])=>[sc(b,x,y,c),x,y]).sort((a,z)=>z[0]-a[0]);
  const pl=S.find(s=>s[1]===f&&s[2]===t)[0],best=S[0][0],loss=best-pl,gap=S.length>1?best-S[1][0]:0;
  const att=all(mv(b,f,t),opp(c)).some(([,y])=>y===t);
- if(L.length===1)return"forced";
- if(loss>=3)return"blunder";if(loss>=1.5)return"mistake";if(loss>=.5)return"inacc";
- if(loss===0&&gap>=2&&att&&V[b[f].t]>=3)return"brill";
- if(loss===0&&gap>=2)return"great";
- return loss===0?"best":"good";
+ const out=k=>({k,best:loss>=.5?[S[0][1],S[0][2]]:null});
+ if(L.length===1)return out("forced");
+ if(loss>=3)return out("blunder");if(loss>=1.5)return out("mistake");if(loss>=.5)return out("inacc");
+ if(loss===0&&gap>=2&&att&&V[b[f].t]>=3)return out("brill");
+ if(loss===0&&gap>=2)return out("great");
+ return out(loss===0?"best":"good");
 }
+export const analyze=(b,f,t)=>review(b,f,t).k;
 
 
 export function danger(S,from,to){
