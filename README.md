@@ -43,7 +43,7 @@ In standard chess, if a King is placed in "checkmate" (meaning it has no escape)
 
 - **The King can be captured** just like any other piece. If the opponent's King is captured, the game ends immediately, resulting in a win.
 - **No move is prohibited due to threats against the King.** The King may move into a square that is under attack by the opponent. Any piece may be moved, even if doing so exposes one's own King to the risk of capture.
-- **When your King is under attack,** you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn, and you will lose the game, not if he wants to do that, for some reason.
+- **When your King is under attack,** you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn, and you will lose the game (unless, for some reason, they choose not to)
 - **The King alone leads to defeat.** If a player has no pieces remaining other than the King, they lose the game immediately. 
 - **If a player moves their King ten times** without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning.
 
