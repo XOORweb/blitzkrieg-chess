@@ -26,8 +26,7 @@ export function moves(b,i){
  else if(p.t==="K")for(const[dr,df]of O.concat(D))add(r+dr,f+df,"a");
  else if(p.t==="N")for(const[dr,df]of[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]])add(r+dr,f+df,"a");
  if(p.t!=="P"){
-  // any piece with a friendly neighbour (up/down/left/right) may also step sideways to an empty square.
-  // R, Q and K already reach those squares, so only B and N actually gain moves here.
+
   if((p.t==="B"||p.t==="N")&&O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c))
    for(const df of[-1,1])add(r,f+df,"m");
  }else{

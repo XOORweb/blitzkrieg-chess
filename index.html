@@ -84,7 +84,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
  <div id="on" hidden>
   <label>Room code <input type="text" id="rm" maxlength="12" placeholder="empty = new room"></label>
   <label>My side <select id="sd"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
-  <small>Side and clock are taken from whoever creates the room.</small>
+  <small>Side and clock are taken from whoever creates the room. P2P: the creator's tab is the server, so keep it open.</small>
  </div>
  <div id="bo" hidden>
   <label>Opponent <select id="bl"></select></label>
@@ -182,13 +182,14 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 </ul>
 </section>
 </main>
+<script src="./peerjs.min.js"></script>
 <script type="module">
 import {newState,moves,all,play,clockTick,analyze,danger,kingHit,opp,nm} from "./engine.js";
 import {BOTS,botMove} from "./bot.js";
-const WS_BASE="wss://blitz-rooms.x0or.workers.dev";
+import {joinRoom} from "./net.js";
 const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
 const LB={brill:["!!","Brilliant","#1baca6"],great:["!","Great move","#5c8bb0"],best:["★","Best move","#96bc4b"],good:["✓","Good move","#96af8b"],inacc:["?!","Inaccuracy","#f7c631"],mistake:["?","Mistake","#ffa459"],blunder:["??","Blunder","#fa412d"],forced:["▪","Only move","#96af8b"]};
-let S=null,cfg={},ws=null,you=null,recv=0,sel=null,fx=null,flip=false,sy=0,pend=null,bt=0,gid=0,rid=0,bw=null;
+let S=null,cfg={},net=null,you=null,recv=0,sel=null,fx=null,flip=false,pend=null,bt=0,gid=0,rid=0,bw=null;
 let down=null,drag=null,held=null;
 const BD=$("bd"),RM=matchMedia("(prefers-reduced-motion: reduce)"),EASE="cubic-bezier(.22,.8,.24,1)";
 const WHY={
@@ -326,7 +327,7 @@ function click(i){
 }
 function go(f,t){
  sel=null;pend=null;
- if(cfg.on){ws.send(JSON.stringify({t:"move",from:f,to:t}));return;}
+ if(cfg.on){net.send({t:"move",from:f,to:t});return;}
  const L=S.log.length;clockTick(S,Date.now());
  if(S.log.length!==L||S.over){render();return;}
  const n=structuredClone(S);play(n,f,t,Date.now());set(n);
@@ -414,10 +415,10 @@ function botTurn(){
  },250);
 }
 function connect(){
- const sock=ws=new WebSocket(`${WS_BASE}/ws/${cfg.room}?side=${cfg.side}&clock=${cfg.clock?1:0}`);
- sock.onmessage=e=>{const m=JSON.parse(e.data);you=m.you;flip=you==="b";set(m.S);};
- sock.onclose=()=>{if(ws===sock&&S&&!S.over)$("st").textContent="Connection lost. Press New game and rejoin the room.";};
- clearInterval(sy);sy=setInterval(()=>sock.readyState===1&&sock.send('{"t":"sync"}'),1000);
+ const h=net=joinRoom({room:cfg.room,side:cfg.side,clock:cfg.clock,
+  onState:(ns,y)=>{if(net!==h)return;you=y;flip=y==="b";set(ns);},
+  onStatus:t=>{if(net===h&&!S)$("st").textContent=t;},
+  onClose:t=>{if(net===h&&(!S||!S.over))$("st").textContent=t||"Connection lost. Press New game and rejoin the room.";}});
 }
 BOTS.forEach((b,i)=>$("bl").add(new Option(b.name+" · "+b.elo,i)));
 $("bl").value=3;
@@ -441,15 +442,15 @@ $("go").onclick=()=>{
  if(cfg.on){cfg.room=($("rm").value.trim()||Math.random().toString(36).slice(2,7)).toLowerCase().replace(/[^a-z0-9-]/g,"");$("st").textContent="Connecting…";connect();}
  else{S=newState(cfg.clock);render();}
 };
-$("nw").onclick=()=>{gid++;bt=0;pend=null;resetFloat();const w=ws;ws=null;clearInterval(sy);if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
+$("nw").onclick=()=>{gid++;bt=0;pend=null;resetFloat();const w=net;net=null;if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
 $("dr").onclick=()=>{
  if(!S||S.over)return;
- if(cfg.on)ws.send('{"t":"draw"}');
+ if(cfg.on)net.send({t:"draw"});
  else if(confirm("Do both players agree to a draw?")){const n=structuredClone(S);n.over="Draw by agreement.";set(n);}
 };
 $("rs").onclick=()=>{
  if(!S||S.over||!confirm("Resign?"))return;
- if(cfg.on)ws.send('{"t":"resign"}');
+ if(cfg.on)net.send({t:"resign"});
  else{const c=cfg.bot?cfg.me:S.turn,n=structuredClone(S);n.over=WN(c)+" resigned. "+WN(opp(c))+" wins.";n.win=opp(c);set(n);}
 };
 $("cp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.log.join(" ")).then(()=>$("er").textContent="Copied");
