@@ -1,13 +1,13 @@
 export const BOTS=[
- {id:"pigeon", name:"Pigeon",      elo:300, bio:"Look at that! A bird!", depth:1,qs:0,noise:1.5,err:0.6,loss:6,ms:200},
- {id:"pusher", name:"David", elo:600, bio:"Holy greed",                       depth:1,qs:2,noise:0.6,err:0.4,loss:3,ms:300},
- {id:"someone",  name:"Marthin", elo:900, bio:"Whoever he is",              depth:2,qs:4,noise:0.4,err:0.3,loss:1.8,ms:500},
- {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all",     depth:2,qs:6,noise:0.3,err:0.2,loss:1.2,ms:600},
- {id:"average",    name:"Average",    elo:1200,bio:"Probably the same level as you",                                    depth:3,qs:6,noise:0.25,err:0.15,loss:0.9,ms:800},
- {id:"mid",    name:"Mid",         elo:1500,bio:"Boring as hell",                  depth:3,qs:8,noise:0.15,err:0.08,loss:0.6,ms:1000},
- {id:"try",    name:"Tryhard",     elo:1800,bio:"Someone watched too much chess content",                            depth:4,qs:8,noise:0.08,err:0.03,loss:0.4,ms:1400},
- {id:"engine",   name:"Engine",    elo:2100,bio:"Simplistic Engine",                                   depth:5,qs:10,noise:0.03,err:0,loss:0,ms:2000},
- {id:"painter",  name:"A painter",  elo:2400,bio:"Uhh, a painter that was.. i cannot continue this sentence",                                     depth:7,qs:10,noise:0,err:0,loss:0,ms:3000},
+ {id:"pigeon", name:"Pigeon",      elo:300, bio:"Look at that! A bird!", depth:1,qs:6,noise:0.6,err:0.35,loss:2,ms:200,blunder:3},
+ {id:"pusher", name:"David", elo:600, bio:"Holy greed",                       depth:1,qs:8,noise:0.35,err:0.25,loss:1.2,ms:300,blunder:1.5},
+ {id:"someone",  name:"Marthin", elo:900, bio:"Whoever he is",              depth:2,qs:8,noise:0.25,err:0.2,loss:0.8,ms:500,blunder:1},
+ {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all",     depth:2,qs:8,noise:0.18,err:0.12,loss:0.6,ms:600,blunder:0},
+ {id:"average",    name:"Average",    elo:1200,bio:"Probably the same level as you",                                    depth:3,qs:8,noise:0.14,err:0.1,loss:0.5,ms:800,blunder:0},
+ {id:"mid",    name:"Mid",         elo:1500,bio:"Boring as hell",                  depth:3,qs:8,noise:0.1,err:0.05,loss:0.35,ms:1000,blunder:0},
+ {id:"try",    name:"Tryhard",     elo:1800,bio:"Someone watched too much chess content",                            depth:4,qs:8,noise:0.05,err:0.02,loss:0.25,ms:1400,blunder:0},
+ {id:"engine",   name:"Engine",    elo:2100,bio:"Simplistic Engine",                                   depth:5,qs:10,noise:0.02,err:0,loss:0,ms:2000,blunder:0},
+ {id:"painter",  name:"A painter",  elo:2400,bio:"Uhh, a painter that was.. i cannot continue this sentence",                                     depth:7,qs:10,noise:0,err:0,loss:0,ms:3000,blunder:0},
 ];
 
 const TY={P:1,N:2,B:3,R:4,Q:5,K:6};
@@ -107,7 +107,6 @@ function ev(s){
  }
  const diff=mat[0]-mat[1];
  sc+=diff*4/(mat[0]+mat[1]+20);
- // первые 3 хода королём подряд ничего не стоят
  const k0=Math.max(0,KC[0]-3),k1=Math.max(0,KC[1]-3);
  sc+=.06*(k1*k1-k0*k0);
  return s*sc;
@@ -124,7 +123,7 @@ function child(m,s,d,al,be,ply,q){
  const king=ab(p)===6,kc0=KC[si];
  A[t]=(p===1&&t>>3===7)||(p===-1&&t>>3===0)?2*s:p;A[f]=0;
  if(cp)PC[oi]--;
- if(king)KC[si]=cp?0:kc0+1;
+ KC[si]=king&&!cp?kc0+1:0;
  let sc;
  if(king&&KC[si]>=10)sc=-WIN+ply;
  else if(PC[oi]===1)sc=WIN-ply;
@@ -170,6 +169,31 @@ function qs(al,be,s,ply,d){
  return best===-INF?-WIN+ply:best;
 }
 
+function exchange(sq,side){
+ let from=-1,low=99;
+ for(const m of gen(side,true)){
+  if(m>>6!==sq)continue;
+  const t=ab(A[m&63]),v=t===6?100:VAL[t];
+  if(v<low){low=v;from=m&63;}
+ }
+ if(from<0)return 0;
+ const p=A[from],cp=A[sq];
+ if(ab(cp)===6)return 100;
+ A[sq]=p;A[from]=0;
+ const gain=VAL[ab(cp)]-exchange(sq,-side);
+ A[sq]=cp;A[from]=p;
+ return Math.max(0,gain);
+}
+
+function see(m,s){
+ const f=m&63,t=m>>6,p=A[f],cp=A[t];
+ if(ab(cp)===6)return 100;
+ A[t]=p;A[f]=0;
+ const net=VAL[ab(cp)]-exchange(t,-s);
+ A[f]=p;A[t]=cp;
+ return net;
+}
+
 const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.732;
 
 function pokePenalty(m,s){
@@ -183,6 +207,27 @@ function pokePenalty(m,s){
  return .15+.6*early;
 }
 
+const sq=t=>(t.charCodeAt(1)-49)*8+t.charCodeAt(0)-97;
+
+// штрафы только на корневом ходу
+function penalty(m,s,prev){
+ const f=m&63,t=m>>6,mover=ab(A[f]),cp=ab(A[t]);
+ let pen=pokePenalty(m,s);
+ if(mover===5){
+  if(!cp&&PC[0]+PC[1]>24){
+   pen+=.6;
+   if(prev&&sq(prev.slice(2,4))===f)pen+=.6;
+  }
+  if(cp===5&&see(m,s)<=0){
+   let diff=0;
+   for(let i=0;i<64;i++)if(A[i])diff+=sg(A[i])*s*VAL[ab(A[i])];
+   if(diff<3)pen+=.5;
+  }
+ }
+ if(prev&&m===(sq(prev.slice(2,4))|sq(prev.slice(0,2))<<6))pen+=.3;
+ return pen;
+}
+
 export function botMove(S,lvl,opts){
  load(S.b);
  const s=S.turn==="w"?1:-1;
@@ -192,37 +237,41 @@ export function botMove(S,lvl,opts){
  QD=lvl.qs;nodes=0;abort=false;
  deadline=Date.now()+((opts&&opts.ms)||lvl.ms);
  ms=order(ms);
- const margin=Math.max(lvl.loss,lvl.noise*3)+.05;
+ const prev=(S.log||[]).filter(x=>/^[a-h][1-8][a-h][1-8]/.test(x)).at(-2);
+ const pens=new Map(ms.map(m=>[m,penalty(m,s,prev)]));
+ const margin=lvl.loss+.05;
  let done=null;
  for(let d=1;d<=lvl.depth;d++){
   canAbort=d>1;
   const cur=[];let best=-INF;
   for(const m of ms){
-   const pen=pokePenalty(m,s);
-   let sc=child(m,s,d-1,best===-INF?-INF:best-margin+pen,INF,0,false);
+   const pen=pens.get(m);
+   const al=best===-INF?-INF:best-margin+pen;
+   let sc=child(m,s,d-1,al,INF,0,false);
    if(abort)break;
+   const exact=sc>al;
    if(Math.abs(sc)<WIN/2)sc-=pen;
-   cur.push([m,sc]);if(sc>best)best=sc;
+   cur.push([m,sc,exact]);if(exact&&sc>best)best=sc;
   }
   if(abort)break;
+  cur.sort((a,b)=>(b[2]-a[2])||(b[1]-a[1]));
   done=cur;
-  cur.sort((a,b)=>b[1]-a[1]);
   ms=cur.map(x=>x[0]);
   if(best>=WIN-100)break;
  }
  const top=done[0][1],out=m=>[m&63,m>>6];
  if(Math.abs(top)>WIN/2)return out(done[0][0]);
- const prev=(S.log||[]).filter(x=>/^[a-h][1-8][a-h][1-8]/.test(x)).at(-2);
- const sq=t=>(t.charCodeAt(1)-49)*8+t.charCodeAt(0)-97;
- const undo=prev?sq(prev.slice(2,4))|sq(prev.slice(0,2))<<6:-1;
- const scored=done.map(([m,sc])=>[m,m===undo?sc-.3:sc]);
+
+ let cand=done.filter(x=>x[2]&&x[1]>=top-margin);
+ const safe=cand.filter(x=>see(x[0],s)>=-lvl.blunder);
+ if(safe.length&&(see(done[0][0],s)>=-lvl.blunder||top-safe[0][1]<1.5))cand=safe;
+
  if(Math.random()<lvl.err){
-  const pool=scored.filter(x=>x[1]>=top-lvl.loss);
+  const pool=cand.filter(x=>x[1]>=top-lvl.loss);
   if(pool.length)return out(pool[Math.floor(Math.random()*pool.length)][0]);
  }
- let pick=scored[0][0],bs=-Infinity;
- for(const[m,sc]of scored){
-  if(sc<top-margin)continue;
+ let pick=cand[0][0],bs=-Infinity;
+ for(const[m,sc]of cand){
   const v=sc+gauss()*lvl.noise;
   if(v>bs){bs=v;pick=m;}
  }
