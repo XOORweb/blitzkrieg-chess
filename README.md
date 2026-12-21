@@ -29,15 +29,16 @@ The game ends in a draw only according to the rules described in section 4.
 | King    | One square in any direction (including diagonally). Like other pieces, it can be captured, see the rules of that below.
 | Queen   | Any number of squares in a straight line: horizontally, vertically, or diagonally.
 | Rook    | Any number of squares horizontally or vertically.
-| Bishop  | Any number of squares diagonally. A bishop always remains on the same color square on which it started.
+| Bishop  | Any number of squares diagonally.
 | Knight  | Moves in an L-shape: two squares in one direction, then one square at a right angle. It jumps over other pieces.
 | Pawns   | See below. |
+
+If a piece stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square, just like a pawn.
 
 **Pawns**
 - A pawn moves one square forward, provided the square is empty
 - From its starting position, it may advance two squares, provided both squares are empty.
 - It captures an enemy one square diagonally forward or backward, or laterally (to the side).
-- If a pawn stands adjacent to another friendly piece (vertically or horizontally), it may move laterally.
 - If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to a knight
 
 **The king**
