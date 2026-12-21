@@ -1,29 +1,31 @@
 import {newState,moves,play,clockTick} from "./engine.js";
 
-const PFX="blitzkrieg-chess-";
 const ICE={iceServers:[{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"}]};
-const OPT={serialization:"json",reliable:true};
 
 export function joinRoom(o){
- let peer=null,dead=false,timers=[];
+ let ws=null,dead=false,hosting=false,timers=[],onSignal=null;
+ const pcs=new Set(),key=Math.random().toString(36).slice(2);
  const api={
   send(){},
-  close(){dead=true;timers.forEach(t=>clearInterval(t));try{peer&&peer.destroy();}catch{}}
+  close(){dead=true;timers.forEach(t=>clearTimeout(t));try{ws&&ws.close();}catch{}pcs.forEach(p=>p.close());}
  };
  const status=t=>{if(!dead&&o.onStatus)o.onStatus(t);};
  const fail=t=>{if(dead)return;api.close();if(o.onClose)o.onClose(t);};
- const mk=id=>{
-  const p=new Peer(id,{config:ICE,debug:1});
-  p.on("disconnected",()=>{if(!dead&&!p.destroyed)try{p.reconnect();}catch{}});
-  return p;
- };
+ const signal=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
+ const mkpc=()=>{const p=new RTCPeerConnection(ICE);pcs.add(p);return p;};
+ const full=p=>new Promise(res=>{
+  const done=()=>res(p.localDescription);
+  if(p.iceGatheringState==="complete")return done();
+  p.addEventListener("icegatheringstatechange",()=>{if(p.iceGatheringState==="complete")done();});
+  timers.push(setTimeout(done,3000));
+ });
 
- function host(p){
+ function host(){
   let side=o.side;if(side==="r")side=Math.random()<.5?"w":"b";
   const S=newState(o.clock);S.started=false;S.host=side==="b"?"b":"w";
   const hc=S.host,conns=new Map();
   const pub=()=>{
-   for(const[c,col]of conns)if(c.open)try{c.send({S,you:col});}catch{}
+   for(const[c,col]of conns)if(c.readyState==="open")try{c.send(JSON.stringify({S,you:col}));}catch{}
    o.onState(structuredClone(S),hc);
   };
   const tick=()=>{
@@ -42,40 +44,62 @@ export function joinRoom(o){
    pub();
   };
   api.send=m=>handle(m,hc);
-  p.on("connection",c=>{
-   const taken=[hc,...conns.values()],free=["w","b"].filter(x=>!taken.includes(x)),col=free[0]||"s";
-   conns.set(c,col);
-   if(col!=="s"&&!S.started){S.started=true;S.tl=Date.now();}
-   c.on("open",pub);
-   c.on("data",m=>handle(m,col));
-   const gone=()=>conns.delete(c);
-   c.on("close",gone);c.on("error",gone);
-  });
+  api.send=m=>handle(m,hc);
+  onSignal=async({from,sdp})=>{
+   const pc=mkpc();let dc=null;
+   const gone=()=>{if(dc)conns.delete(dc);pcs.delete(pc);pc.close();};
+   pc.onconnectionstatechange=()=>{if(["failed","closed"].includes(pc.connectionState))gone();};
+   pc.ondatachannel=e=>{
+    dc=e.channel;
+    const taken=[hc,...conns.values()],col=["w","b"].find(x=>!taken.includes(x))||"s";
+    conns.set(dc,col);
+    if(col!=="s"&&!S.started){S.started=true;S.tl=Date.now();}
+    dc.onmessage=ev=>{try{handle(JSON.parse(ev.data),col);}catch{}};
+    dc.onclose=gone;
+    if(dc.readyState==="open")pub();else dc.onopen=pub;
+   };
+   try{
+    await pc.setRemoteDescription(sdp);
+    await pc.setLocalDescription(await pc.createAnswer());
+    signal({to:from,sdp:await full(pc)});
+   }catch{gone();}
+  };
   timers.push(setInterval(()=>{if(tick())pub();},250));
-  timers.push(setInterval(()=>{tick();pub();},1000)); // re-baseline client clocks, p2p so free
+  timers.push(setInterval(()=>{tick();pub();},1000));
   pub();
  }
 
- function guest(){
+ async function guest(){
   status("Connecting to host…");
-  const p=peer=mk();
-  p.on("error",e=>fail(e.type==="peer-unavailable"?"Room not found, the host is offline.":"Connection error: "+e.type));
-  p.on("open",()=>{
-   const c=p.connect(PFX+o.room,OPT);
-   const to=setTimeout(()=>{if(!c.open)fail("Host not reachable. Reload and retry in a minute.");},15000);
-   c.on("open",()=>{clearTimeout(to);api.send=m=>{if(c.open)c.send(m);};});
-   c.on("data",m=>{if(m&&m.S&&!dead)o.onState(m.S,m.you);});
-   c.on("close",()=>fail("Connection lost. The host closed the room. Press New game."));
-   c.on("error",()=>fail("Connection lost. Press New game and rejoin the room."));
-  });
+  const pc=mkpc(),dc=pc.createDataChannel("game");
+  const to=setTimeout(()=>fail("Host not reachable. Reload and retry in a minute."),20000);
+  timers.push(to);
+  dc.onopen=()=>{
+   clearTimeout(to);
+   api.send=m=>{if(dc.readyState==="open")dc.send(JSON.stringify(m));};
+   ws.close();
+  };
+  dc.onmessage=e=>{const m=JSON.parse(e.data);if(m&&m.S&&!dead)o.onState(m.S,m.you);};
+  dc.onclose=()=>fail("Connection lost. The host closed the room. Press New game.");
+  onSignal=m=>{if(m.sdp)pc.setRemoteDescription(m.sdp).catch(()=>fail("Connection error. Press New game."));};
+  await pc.setLocalDescription(await pc.createOffer());
+  signal({sdp:await full(pc)});
  }
 
-
- const p=peer=mk(PFX+o.room);
- p.on("open",()=>{if(!dead)host(p);});
- p.on("error",e=>{
-  if(e.type==="unavailable-id"){try{p.destroy();}catch{}guest();}
-  else fail(e.type==="network"?"Can't reach the PeerJS signalling server.":"Connection error: "+e.type);
- });
+ function open(){
+  ws=new WebSocket(location.origin.replace(/^http/,"ws")+"/ws?room="+encodeURIComponent(o.room)+"&key="+key);
+  ws.onmessage=e=>{
+   const m=JSON.parse(e.data);
+   if(m.role==="host"){if(!hosting){hosting=true;host();}}
+   else if(m.role==="guest"){if(hosting)ws.close();else guest();}
+   else if(onSignal)onSignal(m);
+  };
+  ws.onclose=()=>{
+   if(dead)return;
+   if(hosting)timers.push(setTimeout(open,2000));
+   else if(![...pcs].some(p=>p.connectionState==="connected"))fail("Can't reach the room server.");
+  };
+ }
+ open();
  return api;
 }
