@@ -29,7 +29,6 @@ export function moves(b,i){
   const d=p.c==="w"?1:-1,st=p.c==="w"?1:6;
   const free=(rr,ff)=>inb(rr,ff)&&!b[rr*8+ff];
   if(free(r+d,f)){out.push((r+d)*8+f);if(r===st&&free(r+2*d,f))out.push((r+2*d)*8+f);}
-  if(free(r-d,f))out.push((r-d)*8+f);
   const friend=O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c);
   for(const df of[-1,1]){
    if(friend)add(r,f+df,"m");

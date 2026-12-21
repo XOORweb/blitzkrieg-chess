@@ -8,14 +8,14 @@
 *{box-sizing:border-box;border-radius:0}
 body{margin:0;background:#fff;color:#000000;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #ttl{position:fixed;top:10px;left:14px;font-weight:800;font-size:18px;z-index:20;background:#fff;padding:0 4px}
-main{max-width:600px;margin:0 auto;padding:52px 20px 48px}
+main{--bw:max(320px,min(100%,860px,100vh - 130px));max-width:900px;margin:0 auto;padding:52px 20px 48px}
 button,input,select{font:inherit;font-size:14px;border:1px solid #ffffff;background:#fff;color:#000000;padding:6px 10px;cursor:pointer}
 button:hover{background:#e4eef8}button.pri{background:#000000;color:#fff}
 input[type=text]{cursor:text}input[type=checkbox]{accent-color:#000000}
 label{display:block;margin:10px 0}label select,label input[type=text]{margin-left:8px}
 h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
-#bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:568px;aspect-ratio:1;border:1px solid #14202b;margin:6px 0}
-.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,9vw,54px);line-height:1;cursor:pointer;user-select:none}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:var(--bw);max-width:100%;aspect-ratio:1;border:1px solid #14202b;margin:6px auto;container-type:inline-size}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:9.5cqw;line-height:1;cursor:pointer;user-select:none}
 .sq.hb{z-index:8}
 .l{background:#f4f8fc}.d{background:#3b5a7a}
 .last{box-shadow:inset 0 0 0 100px rgba(72, 84, 255, 0.28)}.sel{box-shadow:inset 0 0 0 100px rgba(90,150,230,.5)}
@@ -27,7 +27,7 @@ h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
 .co{position:absolute;font-size:10px;font-weight:700;font-style:normal;color:#3b5a7a;pointer-events:none}
 .co.r{left:2px;top:1px}.co.f{right:3px;bottom:0}
 .bdg{position:absolute;right:-10px;top:-10px;z-index:9;width:26px;height:26px;border-radius:50%;color:#fff;font:800 13px/26px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
-.pl{display:flex;justify-content:space-between;font-size:14px;padding:2px 0;max-width:568px}
+.pl{display:flex;justify-content:space-between;font-size:14px;padding:2px 0;width:var(--bw);max-width:100%;margin:0 auto}
 .pl b{font-variant-numeric:tabular-nums}
 #st{font-weight:700;margin-top:8px}#al{min-height:1.5em}
 .mv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.mv input{width:80px}
@@ -38,11 +38,12 @@ h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
 .da{box-shadow:inset 0 0 0 3px #d62828,inset 0 0 0 100px rgba(214,40,40,.22)}
 .dt{outline:3px solid #d62828;outline-offset:-3px;z-index:7}
 @keyframes shk{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(-2px,1px) rotate(-5deg)}40%{transform:translate(2px,-1px) rotate(5deg)}60%{transform:translate(-1px,-2px) rotate(-4deg)}80%{transform:translate(2px,1px) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
-#cf{margin:8px 0;padding:8px 10px;border:2px solid #d62828;background:#fff1f0;color:#7a0d0d;font-weight:600;max-width:568px}
+#cf{margin:8px 0;padding:8px 10px;border:2px solid #d62828;background:#fff1f0;color:#7a0d0d;font-weight:600}
 #cf[hidden]{display:none}
 #cf .bt{margin-top:6px;display:flex;gap:8px}
 #cf button{border:1px solid #d62828}
 #cf button.dg{background:#d62828;color:#fff}
+#setup,#game>:not(#bd,.pl),section.rules{max-width:568px;margin-left:auto;margin-right:auto}
 section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 .rules h3{margin:18px 0 4px;font-size:17px}.rules h4{margin:12px 0 4px;font-size:15px}
 .rules ul,.rules ol{margin:4px 0;padding-left:22px}.rules table{border-collapse:collapse;margin:6px 0}
@@ -123,7 +124,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 
 <h4>Pawns</h4>
 <ul>
-<li>A pawn moves one square forward, provided the square is empty; likewise, it moves one square backward, provided that square is empty.</li>
+<li>A pawn moves one square forward, provided the square is empty</li>
 <li>From its starting position, it may advance two squares, provided both squares are empty.</li>
 <li>It captures an enemy one square diagonally forward or backward, or laterally (to the side).</li>
 <li>If a pawn stands adjacent to another friendly piece (vertically or horizontally), it may move laterally.</li>
@@ -156,7 +157,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 </section>
 </main>
 <script type="module">
-import {newState,moves,all,play,clockTick,analyze,danger,opp,nm} from "./engine.js";
+import {newState,moves,all,play,clockTick,analyze,danger,kingHit,opp,nm} from "./engine.js";
 import {BOTS,botMove} from "./bot.js";
 const WS_BASE="wss://blitz-rooms.x0or.workers.dev";
 const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
@@ -208,8 +209,20 @@ function render(){
  clocks();
  botTurn();
 }
+const SND=Object.fromEntries(["Move","Capture","Check","Victory","Defeat","Draw"].map(n=>[n,new Audio("./sounds/"+n+".mp3")]));
+const snd=n=>SND[n].cloneNode().play().catch(()=>{});
+function sound(o,ns){
+ if(!o)return;
+ if(ns.n===o.n+1&&ns.last&&!ns.log.at(-1).includes("out of time"))snd(kingHit(ns.b,opp(o.turn))?"Check":ns.log.at(-1).endsWith("x")?"Capture":"Move");
+ if(ns.over&&!o.over){
+  const r=ns.over.match(/^(White|Black) resigned/);if(r&&!ns.win)ns.win=r[1]==="White"?"b":"w";
+  const me=cfg.bot?cfg.me:cfg.on?you:null,n=ns.over.startsWith("Draw")?"Draw":ns.win&&me&&ns.win!==me?"Defeat":"Victory";
+  setTimeout(()=>snd(n),250);
+ }
+}
 function set(ns){
  const o=S;S=ns;recv=Date.now();
+ sound(o,ns);
  if(o&&ns.n===o.n+1&&ns.last){
   const[f,t]=ns.last,m=o.turn,k=cfg.an&&o.b[f]?analyze(o.b,f,t):null;
   fx={f,t,k,anim:1};sel=null;

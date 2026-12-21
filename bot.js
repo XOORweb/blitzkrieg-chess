@@ -32,7 +32,6 @@ function pawn(i,r,f,s,co,out){
  if(!co){
   const free=(rr,ff)=>at(rr,ff)&&!A[rr*8+ff];
   if(free(r+d,f)){out.push(i|((r+d)*8+f)<<6);if(r===st&&free(r+2*d,f))out.push(i|((r+2*d)*8+f)<<6);}
-  if(free(r-d,f))out.push(i|((r-d)*8+f)<<6);
   let friend=false;
   for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
   if(friend)for(const df of[-1,1])if(free(r,f+df))out.push(i|(r*8+f+df)<<6);
