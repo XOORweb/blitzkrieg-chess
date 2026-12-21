@@ -3,7 +3,7 @@ You can try it out currently at https://blitzkrieg-chess.x0or.workers.dev/
 
 # Blitzkrieg Chess Rules
 A variation of chess, devised to be more enjoyable and closer to reality.
-*If a rule isn't listed there, it does not exist.*
+*If a rule isn't listed here, it does not exist.*
 ## 1. Objective of the Game
 
 You win if any of the following occurs:
@@ -33,13 +33,13 @@ The game ends in a draw only according to the rules described in section 4.
 | Knight  | Moves in an L-shape: two squares in one direction, then one square at a right angle. It jumps over other pieces.
 | Pawns   | See below. |
 
-If a Bishop or a Pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
-
 **Pawns**
 - A pawn moves one square forward, provided the square is empty
+- If a pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
 - From its starting position, it may advance two squares, provided both squares are empty.
-- It captures an enemy one square diagonally forward or backward, or laterally (to the side).
-- If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to a knight
+- It captures an enemy one square diagonally forward, or if an enemy figure is horizontally close from it, it can capture it by moving diagonally above it (El passant)
+- If a pawn crosses the second or the seventh row, it can capture diagonally backwards
+- If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen by the player choosing
 
 **The king**
 

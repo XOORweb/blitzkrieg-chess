@@ -61,6 +61,7 @@ body.dg,body.dg *{cursor:grabbing!important}
 .da{box-shadow:inset 0 0 0 3px #d62828,inset 0 0 0 100px rgba(214,40,40,.22)}
 .dt{outline:3px solid #d62828;outline-offset:-3px;z-index:7}
 @keyframes shk{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(-2px,1px) rotate(-5deg)}40%{transform:translate(2px,-1px) rotate(5deg)}60%{transform:translate(-1px,-2px) rotate(-4deg)}80%{transform:translate(2px,1px) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
+#pr button{border:1px solid #b9c8d6;border-radius:8px}
 #cf{margin:8px 0;padding:8px 10px;border:2px solid #d62828;background:#fff1f0;color:#7a0d0d;font-weight:600}
 #cf[hidden]{display:none}
 #cf .bt{margin-top:6px;display:flex;gap:8px}
@@ -143,6 +144,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
  <div id="bd"></div>
  <div class="pl"><span id="nb"></span><b id="cb"></b></div>
  <div id="st"></div><div id="al"></div>
+ <div id="pr" class="mv" hidden><b>Promote to:</b><button data-p="R">Rook</button><button data-p="B">Bishop</button><button data-p="N">Knight</button><button data-p="">Cancel</button></div>
  <div id="cf" hidden><span id="cm"></span><div class="bt"><button class="dg" id="cy">Yes, do it</button><button id="cn">Cancel</button></div></div>
  <div class="mv">
   <input type="text" id="mi" placeholder="e2e4" aria-label="Move"><button id="mg">Move</button>
@@ -177,7 +179,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <section class="rules">
 <h2>Blitzkrieg Chess Rules</h2>
 <p>A variation of chess, devised to be more enjoyable and closer to reality.</p>
-<p><i>If a rule isn't listed there, it does not exist.</i></p>
+<p><i>If a rule isn't listed here, it does not exist.</i></p>
 
 <h3>1. Objective of the Game</h3>
 <p>You win if any of the following occurs:</p>
@@ -209,14 +211,14 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <tr><td>Pawns</td><td>See below.</td></tr>
 </table>
 
-<p>If a Bishop or a Pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.</p>
-
 <h4>Pawns</h4>
 <ul>
 <li>A pawn moves one square forward, provided the square is empty</li>
+<li>If a pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.</li>
 <li>From its starting position, it may advance two squares, provided both squares are empty.</li>
-<li>It captures an enemy one square diagonally forward or backward, or laterally (to the side).</li>
-<li>If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to a knight</li>
+<li>It captures an enemy one square diagonally forward, or if an enemy figure is horizontally close from it, it can capture it by moving diagonally above it (El passant)</li>
+<li>If a pawn crosses the second or the seventh row, it can capture diagonally backwards</li>
+<li>If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen by the player choosing</li>
 </ul>
 
 <h4>The king</h4>
@@ -224,7 +226,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <ul>
 <li><b>The King can be captured</b> just like any other piece. If the opponent's King is captured, the game ends immediately, resulting in a win.</li>
 <li><b>No move is prohibited due to threats against the King.</b> The King may move into a square that is under attack by the opponent. Any piece may be moved, even if doing so exposes one's own King to the risk of capture.</li>
-<li><b>When your King is under attack,</b> you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn. (unless, for some reason, they choose not to)</li>
+<li><b>When your King is under attack,</b> you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn, and you will lose the game (unless, for some reason, they choose not to)</li>
 <li><b>The King alone leads to defeat.</b> If a player has no pieces remaining other than the King, they lose the game immediately.</li>
 <li><b>If a player moves their King ten times</b> without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning. This rule applies only when the player has five or fewer pieces besides the King; earlier King moves are not counted.</li>
 </ul>
@@ -245,13 +247,13 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 </section>
 </main>
 <script type="module">
-import {newState,moves,all,play,clockTick,analyze,danger,kingHit,opp,nm} from "./engine.js";
+import {newState,moves,all,play,clockTick,analyze,danger,kingHit,opp,nm,epSq,isPromo} from "./engine.js";
 import {BOTS,botMove} from "./bot.js";
 import {joinRoom} from "./net.js";
 import {createEndgame} from "./endgame.js";
 const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
 const LB={brill:["!!","Brilliant","#1baca6"],great:["!","Great move","#5c8bb0"],best:["★","Best move","#96bc4b"],good:["✓","Good move","#96af8b"],inacc:["?!","Inaccuracy","#f7c631"],mistake:["?","Mistake","#ffa459"],blunder:["??","Blunder","#fa412d"],forced:["▪","Only move","#96af8b"]};
-let S=null,cfg={},net=null,you=null,recv=0,sel=null,fx=null,flip=false,pend=null,bt=0,gid=0,rid=0,bw=null;
+let S=null,cfg={},net=null,you=null,recv=0,sel=null,fx=null,flip=false,pend=null,ask=null,bt=0,gid=0,rid=0,bw=null;
 let down=null,drag=null,held=null;
 const end=createEndgame({
  LB,
@@ -266,7 +268,7 @@ const end=createEndgame({
  onView:m=>{fx=m?{...m,k:null,anim:1}:null;document.querySelectorAll(".gh").forEach(x=>x.remove());render();}
 });
 function clearBoard(){
- gid++;clearTimeout(bt);bt=0;pend=null;sel=null;fx=null;resetFloat();end.reset();
+ gid++;clearTimeout(bt);bt=0;pend=null;ask=null;sel=null;fx=null;resetFloat();end.reset();
  $("al").textContent="";$("er").textContent="";$("dr").hidden=!!cfg.bot;
 }
 const BD=$("bd"),RM=matchMedia("(prefers-reduced-motion: reduce)"),EASE="cubic-bezier(.22,.8,.24,1)";
@@ -322,9 +324,9 @@ function animMove(){
  const an=g.animate([{transform:tf(sx,sy2,ss)},{transform:tf((sx+tx)/2,(sy2+ty)/2,1.14),offset:.5},{transform:tf(tx,ty,1)}],{duration:dur,easing:EASE,fill:"forwards"});
  an.onfinish=done;setTimeout(done,dur+400);
  if(f.cap){
-  const c=mkGhost(f.t,f.cap);place(c,tx,ty,1);c.style.zIndex=55;
+  const c=mkGhost(f.t,f.cap);const[kx,ky]=ctr(f.cs??f.t);place(c,kx,ky,1);c.style.zIndex=55;
   const rm=()=>c.remove();
-  c.animate([{opacity:1,transform:tf(tx,ty,1)},{opacity:1,transform:tf(tx,ty,1),offset:.55},{opacity:0,transform:tf(tx,ty,.55)}],{duration:dur+170,easing:"ease-out",fill:"forwards"}).onfinish=rm;
+  c.animate([{opacity:1,transform:tf(kx,ky,1)},{opacity:1,transform:tf(kx,ky,1),offset:.55},{opacity:0,transform:tf(kx,ky,.55)}],{duration:dur+170,easing:"ease-out",fill:"forwards"}).onfinish=rm;
   setTimeout(rm,dur+600);
  }
 }
@@ -343,7 +345,7 @@ function render(){
  const bd=BD,v=end.view(),B=v?v.b:S.b,last=v?v.last:S.last;bd.innerHTML="";const tg=sel!=null?moves(S.b,sel):[],can=canMove();
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const r=flip?y:7-y,f=flip?7-x:x,i=r*8+f,p=B[i],d=document.createElement("div"),mk=v?v.k:fx&&fx.k,bg=mk&&(v?v.to:fx.t)===i;
-  d.className="sq "+((r+f)%2?"l":"d")+(sel===i?" sel":"")+(last&&last.includes(i)?" last":"")+(v&&v.best&&v.best.includes(i)?" better":"")+(tg.includes(i)?(p?" cap":" hint"):"")+(bg?" hb":"")+(pend&&pend.f===i?" sel":"")+(pend&&pend.d.k===i?" dk":"")+(pend&&pend.d.att.includes(i)?" da":"")+(pend&&pend.t===i?" dt":"")+(can&&p&&p.c===S.turn?" mine":"");
+  d.className="sq "+((r+f)%2?"l":"d")+(sel===i?" sel":"")+(last&&last.includes(i)?" last":"")+(v&&v.best&&v.best.includes(i)?" better":"")+(tg.includes(i)?(p||epSq(S.b,sel,i)!==i?" cap":" hint"):"")+(bg?" hb":"")+(pend&&pend.f===i?" sel":"")+(pend&&pend.d.k===i?" dk":"")+(pend&&pend.d.att.includes(i)?" da":"")+(pend&&pend.t===i?" dt":"")+(can&&p&&p.c===S.turn?" mine":"");
   d.dataset.i=i;
   if(p){
    const st=(drag&&drag.i===i)?" lift":(held&&held.i===i)||(fx&&fx.run&&fx.t===i)?" hid":"";
@@ -363,6 +365,7 @@ function render(){
  else if(cfg.on&&!S.started)t="Waiting for opponent. Room code: "+cfg.room;
  else t=WN(S.turn)+" to move"+(S.skips[opp(S.turn)]>0?" (opponent skips "+S.skips[opp(S.turn)]+" more)":"")+(cfg.on&&you==="s"?" · spectating":"")+(cfg.on&&S.draw&&S.draw!==you?" · opponent offers a draw (press Draw to accept)":"")+" · no capture "+S.quiet+"/100"+(cfg.bot&&S.turn===cfg.bc?" · "+cfg.bot.name+" is thinking…":"");
  $("st").textContent=t;
+ $("pr").hidden=!ask;
  $("cf").hidden=!pend;if(pend)$("cm").textContent="☠ "+WHY[pend.d.why]+" Are you sure?";
  $("lg").textContent=S.log.join(" ");$("lg").scrollTop=1e6;
  clocks();
@@ -373,7 +376,7 @@ const SND=Object.fromEntries(["Move","Capture","Check","Victory","Defeat","Draw"
 const snd=n=>SND[n].cloneNode().play().catch(()=>{});
 function sound(o,ns){
  if(!o)return;
- if(ns.n===o.n+1&&ns.last&&!ns.log.at(-1).includes("out of time"))snd(kingHit(ns.b,opp(o.turn))?"Check":ns.log.at(-1).endsWith("x")?"Capture":"Move");
+ if(ns.n===o.n+1&&ns.last&&!ns.log.at(-1).includes("out of time"))snd(kingHit(ns.b,opp(o.turn))?"Check":ns.log.at(-1).includes("x")?"Capture":"Move");
  if(ns.over&&!o.over){
   const r=ns.over.match(/^(White|Black) resigned/);if(r&&!ns.win)ns.win=r[1]==="White"?"b":"w";
   const me=cfg.bot?cfg.me:cfg.on?you:null,n=ns.over.startsWith("Draw")?"Draw":ns.win&&me&&ns.win!==me?"Defeat":"Victory";
@@ -387,29 +390,31 @@ function set(ns){
  sound(o,ns);
  if(o&&ns.n!==o.n&&drag)dropDrag();
  if(o&&ns.n===o.n+1&&ns.last){
-  const[f,t]=ns.last,m=o.turn,k=cfg.an&&o.b[f]?analyze(o.b,f,t):null;
-  fx={f,t,k,anim:1,cap:o.b[t]&&o.b[t].c!==m?o.b[t]:null};sel=null;
+  const[f,t]=ns.last,m=o.turn,cs=epSq(o.b,f,t),pr=o.b[f]&&isPromo(o.b,f,t)?ns.b[t].t:undefined,k=cfg.an&&o.b[f]?analyze(o.b,f,t,pr):null;
+  fx={f,t,k,anim:1,cs,cap:o.b[cs]&&o.b[cs].c!==m?o.b[cs]:null};sel=null;
   $("al").innerHTML=k?`${WN(m)}: <b style="color:${LB[k][2]}">${LB[k][0]} ${LB[k][1]}</b> (${nm(f)}${nm(t)})`:"";
  }else if(o&&ns.n===o.n&&ns.turn===o.turn&&ns.over===o.over&&ns.log.length===o.log.length&&ns.draw===o.draw&&ns.rm===o.rm&&ns.started===o.started){clocks();return;}
- pend=null;render();
+ pend=null;ask=null;render();
 }
-function attempt(f,t){
- if(cfg.guard){const d=danger(S,f,t);if(d){pend={f,t,d};sel=null;render();return;}}
- go(f,t);
+function attempt(f,t,p){
+ if(!p&&isPromo(S.b,f,t)){ask={f,t};pend=null;sel=null;render();return;}
+ ask=null;
+ if(cfg.guard){const d=danger(S,f,t,p);if(d){pend={f,t,p,d};sel=null;render();return;}}
+ go(f,t,p);
 }
 function click(i){
  if(!S||S.over||cfg.on&&(!S.started||you!==S.turn)||cfg.bot&&S.turn!==cfg.me)return;
  const p=S.b[i];
- pend=null;
+ pend=null;ask=null;
  if(sel!=null&&moves(S.b,sel).includes(i)){attempt(sel,i);return;}
  sel=p&&p.c===S.turn?i:null;render();
 }
-function go(f,t){
- sel=null;pend=null;
- if(cfg.on){net.send({t:"move",from:f,to:t});return;}
+function go(f,t,p){
+ sel=null;pend=null;ask=null;
+ if(cfg.on){net.send({t:"move",from:f,to:t,promo:p});return;}
  const L=S.log.length;clockTick(S,Date.now());
  if(S.log.length!==L||S.over){render();return;}
- const n=structuredClone(S);play(n,f,t,Date.now());set(n);
+ const n=structuredClone(S);play(n,f,t,Date.now(),p);set(n);
 }
 
 BD.addEventListener("pointerdown",e=>{
@@ -418,13 +423,13 @@ BD.addEventListener("pointerdown",e=>{
  const i=+sq.dataset.i,p=S.b[i];
  down={i,x:e.clientX,y:e.clientY,id:e.pointerId,started:false,was:sel===i,on:!!(canMove()&&p&&p.c===S.turn)};
  try{BD.setPointerCapture(e.pointerId);}catch(_){}
- if(down.on&&sel!==i){sel=i;pend=null;render();}
+ if(down.on&&sel!==i){sel=i;pend=null;ask=null;render();}
 });
 BD.addEventListener("pointermove",e=>{
  if(!down||e.pointerId!==down.id)return;
  if(!down.started){
   if(!down.on||Math.hypot(e.clientX-down.x,e.clientY-down.y)<6)return;
-  down.started=true;pend=null;sel=down.i;
+  down.started=true;pend=null;ask=null;sel=down.i;
   drag={i:down.i,g:null,over:-1};
   render();
   drag.g=mkGhost(down.i,S.b[down.i]);
@@ -457,7 +462,7 @@ function release(e,cancelled){
   place(g,e.clientX,e.clientY,1.18);
   attempt(from,t);
   if(held&&held.g===g){
-   if(pend||!cfg.on)snapBack(g,from);
+   if(pend||ask||!cfg.on)snapBack(g,from);
    else held.to=setTimeout(()=>{if(held&&held.g===g)snapBack(g,from);},2000);
   }
  }else{
@@ -490,7 +495,7 @@ function botTurn(){
   bt=0;
   if(!S||S.over||S.turn!==cfg.bc)return;
   if(!m||!S.b[m[0]]||S.b[m[0]].c!==S.turn||!moves(S.b,m[0]).includes(m[1])){const L=all(S.b,S.turn);if(!L.length)return;m=L[Math.floor(Math.random()*L.length)];}
-  go(m[0],m[1]);
+  go(m[0],m[1],m[2]);
  },250);
 }
 function connect(){
@@ -503,8 +508,9 @@ BOTS.forEach((b,i)=>$("bl").add(new Option(b.name+" · "+b.elo,i)));
 $("bl").value=3;
 const bio=()=>$("bi").textContent=BOTS[$("bl").value].bio;bio();$("bl").onchange=bio;
 $("md").onchange=()=>{$("on").hidden=$("md").value!=="o";$("bo").hidden=$("md").value!=="b";};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pend){pend=null;render();}});
-$("cy").onclick=()=>{if(!pend)return;const{f,t}=pend;pend=null;go(f,t);};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(pend||ask)){pend=null;ask=null;render();}});
+$("pr").onclick=e=>{const b=e.target.closest("button");if(!b||!ask)return;const{f,t}=ask;ask=null;if(b.dataset.p&&canMove())attempt(f,t,b.dataset.p);else render();};
+$("cy").onclick=()=>{if(!pend)return;const{f,t,p}=pend;pend=null;go(f,t,p);};
 $("cn").onclick=()=>{pend=null;render();};
 function resetFloat(){
  dropDrag();
@@ -513,7 +519,7 @@ function resetFloat(){
 }
 $("go").onclick=()=>{
  cfg={on:$("md").value==="o",bot:$("md").value==="b"?BOTS[$("bl").value]:null,guard:$("cgd").checked,clock:$("cck").checked,an:$("can").checked,side:$("sd").value};
- gid++;clearTimeout(bt);bt=0;pend=null;resetFloat();end.reset();
+ gid++;clearTimeout(bt);bt=0;pend=null;ask=null;resetFloat();end.reset();
  for(const id of["mi","mg","rs"])$(id).hidden=false;
  S=null;fx=null;sel=null;you=null;flip=false;
  if(cfg.bot){let sd=$("bs").value;if(sd==="r")sd=Math.random()<.5?"w":"b";cfg.me=sd;cfg.bc=opp(sd);flip=sd==="b";}
@@ -522,7 +528,7 @@ $("go").onclick=()=>{
  if(cfg.on){cfg.room=($("rm").value.trim()||Math.random().toString(36).slice(2,7)).toLowerCase().replace(/[^a-z0-9-]/g,"");$("st").textContent="Connecting…";connect();}
  else{S=newState(cfg.clock);render();}
 };
-$("nw").onclick=()=>{gid++;clearTimeout(bt);bt=0;end.reset();pend=null;resetFloat();const w=net;net=null;if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
+$("nw").onclick=()=>{gid++;clearTimeout(bt);bt=0;end.reset();pend=null;ask=null;resetFloat();const w=net;net=null;if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
 $("dr").onclick=()=>{
  if(!S||S.over)return;
  if(cfg.on)net.send({t:"draw"});
@@ -536,12 +542,12 @@ $("rs").onclick=()=>{
 $("cp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.log.join(" ")).then(()=>$("er").textContent="Copied");
 $("lk").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+"?room="+cfg.room).then(()=>$("er").textContent="Link copied");
 function typed(){
- const m=$("mi").value.trim().toLowerCase().match(/^([a-h][1-8])\s*-?\s*([a-h][1-8])$/),e=$("er");
+ const m=$("mi").value.trim().toLowerCase().match(/^([a-h][1-8])\s*-?\s*([a-h][1-8])\s*=?\s*([rbn])?$/),e=$("er");
  if(!S||S.over){e.textContent="Game over";return;}
  if(!m){e.textContent="Format: e2e4";return;}
  const ix=s=>(s[1]-1)*8+"abcdefgh".indexOf(s[0]),a=ix(m[1]),z=ix(m[2]);
  if(!S.b[a]||S.b[a].c!==S.turn||cfg.on&&(you!==S.turn||!S.started)||cfg.bot&&S.turn!==cfg.me||!moves(S.b,a).includes(z)){e.textContent="Illegal move";return;}
- e.textContent="";$("mi").value="";pend=null;attempt(a,z);
+ e.textContent="";$("mi").value="";pend=null;attempt(a,z,isPromo(S.b,a,z)&&m[3]?m[3].toUpperCase():undefined);
 }
 $("mg").onclick=typed;$("mi").onkeydown=e=>{if(e.key==="Enter")typed();};
 setInterval(()=>{

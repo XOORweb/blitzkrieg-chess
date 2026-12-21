@@ -1,5 +1,5 @@
 
-import {setup,review,nm} from "./engine.js";
+import {setup,review,nm,epSq} from "./engine.js";
 
 const $=id=>document.getElementById(id);
 const V={P:1,N:3,B:3,R:5,Q:9,K:0},SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
@@ -10,11 +10,11 @@ export function history(log){
  const b=setup(),frames=[{b:b.slice(),last:null}];
  const ix=s=>(s[1]-1)*8+"abcdefgh".indexOf(s[0]);
  for(const e of log){
-  const m=e.match(/^([a-h][1-8])([a-h][1-8])x?$/);if(!m)continue;
-  const f=ix(m[1]),t=ix(m[2]),p={...b[f]},cap=b[t],before=b.slice();
-  if(p.t==="P"&&(t>>3)===(p.c==="w"?7:0))p.t="N";
-  b[t]=p;b[f]=null;
-  frames.push({b:b.slice(),before,last:[f,t],f,t,c:p.c,cap});
+  const m=e.match(/^([a-h][1-8])([a-h][1-8])x?(?:=([RBN]))?$/);if(!m)continue;
+  const f=ix(m[1]),t=ix(m[2]),p={...b[f]},cs=epSq(b,f,t),cap=b[cs],before=b.slice(),pr=m[3];
+  if(pr)p.t=pr;
+  b[cs]=null;b[t]=p;b[f]=null;
+  frames.push({b:b.slice(),before,last:[f,t],f,t,c:p.c,cap,cs,pr});
  }
  return frames;
 }
@@ -104,7 +104,7 @@ export function createEndgame({LB,me,online,onRematch,onNew,onView}){
   const step=()=>{
    if(my!==token)return;
    const until=performance.now()+12;
-   while(i<list.length&&performance.now()<until){const x=list[i];marks[i++]=review(x.before,x.f,x.t);}
+   while(i<list.length&&performance.now()<until){const x=list[i];marks[i++]=review(x.before,x.f,x.t,x.pr);}
    if(dlg.open)stats();
    if(i<list.length)setTimeout(step,0);
    else if(rv&&rv.mode==="an"){panel();onView(null);}
@@ -126,7 +126,7 @@ export function createEndgame({LB,me,online,onRematch,onNew,onView}){
   const forward=i===rv.i+1;
   rv.i=i;panel();
   const x=frames[i];
-  onView(forward?{f:x.f,t:x.t,cap:x.cap}:null);
+  onView(forward?{f:x.f,t:x.t,cap:x.cap,cs:x.cs}:null);
  }
  function stop(){clearInterval(playing);playing=0;const p=$("rv-play");if(p)p.textContent="Play";}
  function play(){
@@ -156,13 +156,13 @@ export function createEndgame({LB,me,online,onRematch,onNew,onView}){
   let t="Starting position.";
   if(rv.i){
    if(!m)t="Analysing…";
-   else t=`${NAME[x.c]} ${nm(x.f)}${nm(x.t)}: <b style="color:${LB[m.k][2]}">${LB[m.k][0]} ${LB[m.k][1]}</b>`+
-    (m.best?`. Better was <b>${nm(m.best[0])}${nm(m.best[1])}</b> (dashed squares)`:"");
+   else t=`${NAME[x.c]} ${nm(x.f)}${nm(x.t)}${x.pr?"="+x.pr:""}: <b style="color:${LB[m.k][2]}">${LB[m.k][0]} ${LB[m.k][1]}</b>`+
+    (m.best?`. Better was <b>${nm(m.best[0])}${nm(m.best[1])}${m.best[2]?"="+m.best[2]:""}</b> (dashed squares)`:"");
   }
   $("rv-info").innerHTML=t;
   $("rv-list").innerHTML=frames.slice(1).map((f,i)=>{
    const k=marks[i]&&marks[i].k;
-   return`<button data-i="${i+1}"${rv.i===i+1?' aria-current="true"':""}>${i+1}. ${nm(f.f)}${nm(f.t)}${k?` <b style="color:${LB[k][2]}">${LB[k][0]}</b>`:""}</button>`;
+   return`<button data-i="${i+1}"${rv.i===i+1?' aria-current="true"':""}>${i+1}. ${nm(f.f)}${nm(f.t)}${f.pr?"="+f.pr:""}${k?` <b style="color:${LB[k][2]}">${LB[k][0]}</b>`:""}</button>`;
   }).join("");
   const cur=$("rv-list").querySelector("[aria-current]"),box=$("rv-list");
   if(cur)box.scrollTop=cur.offsetTop-box.offsetTop-box.clientHeight/2;

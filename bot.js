@@ -26,17 +26,25 @@ function load(b){
  for(let i=0;i<64;i++){const p=b[i];if(p){const c=p.c==="w"?1:-1;A[i]=c*TY[p.t];PC[c===1?0:1]++;}}
 }
 
+const to=m=>m>>6&63;
+const victim=m=>{const f=m&63,t=to(m);return ab(A[f])===1&&(f&7)!==(t&7)&&(f>>3)!==(t>>3)&&!A[t]?(f&56)|(t&7):t;};
+
 function pawn(i,r,f,s,co,out){
  const d=s,st=s===1?1:6;
- const cap=(rr,ff)=>{if(!at(rr,ff))return;const j=rr*8+ff,u=A[j];if(u&&sg(u)!==s)out.push(i|j<<6);};
+ const add=j=>{if((j>>3)===(s===1?7:0))for(const pr of[4,3,2])out.push(i|j<<6|pr<<12);else out.push(i|j<<6);};
+ const cap=(rr,ff)=>{if(!at(rr,ff))return;const j=rr*8+ff,u=A[j];if(u&&sg(u)!==s)add(j);};
  if(!co){
   const free=(rr,ff)=>at(rr,ff)&&!A[rr*8+ff];
-  if(free(r+d,f)){out.push(i|((r+d)*8+f)<<6);if(r===st&&free(r+2*d,f))out.push(i|((r+2*d)*8+f)<<6);}
+  if(free(r+d,f)){add((r+d)*8+f);if(r===st&&free(r+2*d,f))out.push(i|((r+2*d)*8+f)<<6);}
   let friend=false;
   for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
   if(friend)for(const df of[-1,1])if(free(r,f+df))out.push(i|(r*8+f+df)<<6);
  }
- for(const df of[-1,1]){cap(r,f+df);cap(r+d,f+df);cap(r-d,f+df);}
+ for(const df of[-1,1]){
+  cap(r+d,f+df);
+  if(s===1?r>1:r<6)cap(r-d,f+df);
+  if(at(r,f+df)&&A[r*8+f+df]*s<0&&at(r+d,f+df)&&!A[(r+d)*8+f+df])add((r+d)*8+f+df);
+ }
 }
 
 function gen(s,co){
@@ -45,11 +53,6 @@ function gen(s,co){
   const v=A[i];if(!v||sg(v)!==s)continue;
   const t=v*s,r=i>>3,f=i&7;
   if(t===1){pawn(i,r,f,s,co,out);continue;}
-  if(t===3&&!co){
-   let friend=false;
-   for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
-   if(friend)for(const df of[-1,1])if(at(r,f+df)&&!A[r*8+f+df])out.push(i|(r*8+f+df)<<6);
-  }
   if(t===2||t===6){
    for(const[dr,df]of t===2?KN:AL){
     const rr=r+dr,ff=f+df;if(!at(rr,ff))continue;
@@ -70,10 +73,12 @@ function gen(s,co){
  return out;
 }
 
-export function genMoves(b,c){load(b);return gen(c==="w"?1:-1,false).map(m=>[m&63,m>>6]);}
+const unpack=m=>m>>12?[m&63,to(m),"  NBR"[m>>12]]:[m&63,to(m)];
+
+export function genMoves(b,c){load(b);return gen(c==="w"?1:-1,false).map(unpack);}
 
 function order(ms){
- const k=ms.map(m=>{const cp=A[m>>6],p=A[m&63];return[cp?(ab(cp)===6?1e4:VAL[ab(cp)]*100)-VAL[ab(p)]:0,m];});
+ const k=ms.map(m=>{const cp=A[victim(m)],p=A[m&63];return[cp?(ab(cp)===6?1e4:VAL[ab(cp)]*100)-VAL[ab(p)]:0,m];});
  k.sort((a,b)=>b[0]-a[0]);
  return k.map(x=>x[1]);
 }
@@ -113,22 +118,22 @@ function ev(s){
 }
 
 function hitsKing(s){
- for(const m of gen(s,true))if(ab(A[m>>6])===6)return true;
+ for(const m of gen(s,true))if(ab(A[victim(m)])===6)return true;
  return false;
 }
 
 function child(m,s,d,al,be,ply,q){
- const f=m&63,t=m>>6,p=A[f],cp=A[t],si=s===1?0:1,oi=1-si;
+ const f=m&63,t=to(m),v=victim(m),pr=m>>12,p=A[f],cp=A[v],si=s===1?0:1,oi=1-si;
  if(cp&&ab(cp)===6)return WIN-ply;
  const king=ab(p)===6,kc0=KC[si];
- A[t]=(p===1&&t>>3===7)||(p===-1&&t>>3===0)?2*s:p;A[f]=0;
+ A[v]=0;A[t]=pr?pr*s:p;A[f]=0;
  if(cp)PC[oi]--;
  KC[si]=king&&!cp&&PC[si]<=6?kc0+1:0;
  let sc;
  if(king&&KC[si]>=10)sc=-WIN+ply;
  else if(PC[oi]===1)sc=WIN-ply;
  else sc=-(q?qs(-be,-al,-s,ply+1,d):nm(d,-be,-al,-s,ply+1));
- A[f]=p;A[t]=cp;if(cp)PC[oi]++;KC[si]=kc0;
+ A[t]=0;A[v]=cp;A[f]=p;if(cp)PC[oi]++;KC[si]=kc0;
  return sc;
 }
 
@@ -170,35 +175,31 @@ function qs(al,be,s,ply,d){
 }
 
 function exchange(sq,side){
- let from=-1,low=99;
+ let best=-1,low=99;
  for(const m of gen(side,true)){
-  if(m>>6!==sq)continue;
+  if(victim(m)!==sq)continue;
   const t=ab(A[m&63]),v=t===6?100:VAL[t];
-  if(v<low){low=v;from=m&63;}
+  if(v<low){low=v;best=m;}
  }
- if(from<0)return 0;
- const p=A[from],cp=A[sq];
- if(ab(cp)===6)return 100;
- A[sq]=p;A[from]=0;
- const gain=VAL[ab(cp)]-exchange(sq,-side);
- A[sq]=cp;A[from]=p;
- return Math.max(0,gain);
+ if(best<0)return 0;
+ if(ab(A[sq])===6)return 100;
+ return Math.max(0,see(best,side));
 }
 
 function see(m,s){
- const f=m&63,t=m>>6,p=A[f],cp=A[t];
+ const f=m&63,t=to(m),v=victim(m),p=A[f],cp=A[v];
  if(ab(cp)===6)return 100;
- A[t]=p;A[f]=0;
+ A[v]=0;A[t]=m>>12?(m>>12)*s:p;A[f]=0;
  const net=VAL[ab(cp)]-exchange(t,-s);
- A[f]=p;A[t]=cp;
+ A[t]=0;A[v]=cp;A[f]=p;
  return net;
 }
 
 const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.732;
 
 function pokePenalty(m,s){
- const f=m&63,t=m>>6,p=A[f];
- if(A[t])return 0;
+ const f=m&63,t=to(m),p=A[f];
+ if(A[victim(m)])return 0;
  A[t]=p;A[f]=0;
  const check=hitsKing(s);
  A[f]=p;A[t]=0;
@@ -211,7 +212,7 @@ const sq=t=>(t.charCodeAt(1)-49)*8+t.charCodeAt(0)-97;
 
 // штрафы только на корневом ходу
 function penalty(m,s,prev){
- const f=m&63,t=m>>6,mover=ab(A[f]),cp=ab(A[t]);
+ const f=m&63,t=to(m),mover=ab(A[f]),cp=ab(A[victim(m)]);
  let pen=pokePenalty(m,s);
  if(mover===5){
   if(!cp&&PC[0]+PC[1]>24){
@@ -224,7 +225,7 @@ function penalty(m,s,prev){
    if(diff<3)pen+=.5;
   }
  }
- if(prev&&m===(sq(prev.slice(2,4))|sq(prev.slice(0,2))<<6))pen+=.3;
+ if(prev&&(m&4095)===(sq(prev.slice(2,4))|sq(prev.slice(0,2))<<6))pen+=.3;
  return pen;
 }
 
@@ -259,7 +260,7 @@ export function botMove(S,lvl,opts){
   ms=cur.map(x=>x[0]);
   if(best>=WIN-100)break;
  }
- const top=done[0][1],out=m=>[m&63,m>>6];
+ const top=done[0][1],out=unpack;
  if(Math.abs(top)>WIN/2)return out(done[0][0]);
 
  let cand=done.filter(x=>x[2]&&x[1]>=top-margin);
