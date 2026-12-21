@@ -33,6 +33,16 @@ h2{margin:0 0 8px;font-size:20px}small{color:#5b6b7a}
 .mv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.mv input{width:80px}
 #lg{font:12px/1.5 ui-monospace,Menlo,monospace;color:#3b5a7a;word-break:break-word;max-height:96px;overflow:auto}
 #er{font-size:12px;color:#ca3431}
+.dk{box-shadow:inset 0 0 0 100px rgba(214,40,40,.62)!important}
+.dk .p{animation:shk .22s linear infinite}
+.da{box-shadow:inset 0 0 0 3px #d62828,inset 0 0 0 100px rgba(214,40,40,.22)}
+.dt{outline:3px solid #d62828;outline-offset:-3px;z-index:7}
+@keyframes shk{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(-2px,1px) rotate(-5deg)}40%{transform:translate(2px,-1px) rotate(5deg)}60%{transform:translate(-1px,-2px) rotate(-4deg)}80%{transform:translate(2px,1px) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
+#cf{margin:8px 0;padding:8px 10px;border:2px solid #d62828;background:#fff1f0;color:#7a0d0d;font-weight:600;max-width:568px}
+#cf[hidden]{display:none}
+#cf .bt{margin-top:6px;display:flex;gap:8px}
+#cf button{border:1px solid #d62828}
+#cf button.dg{background:#d62828;color:#fff}
 section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 .rules h3{margin:18px 0 4px;font-size:17px}.rules h4{margin:12px 0 4px;font-size:15px}
 .rules ul,.rules ol{margin:4px 0;padding-left:22px}.rules table{border-collapse:collapse;margin:6px 0}
@@ -44,12 +54,19 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <main>
 <section id="setup">
  <h2>New game</h2>
- <label>Mode <select id="md"><option value="l">Local (one screen)</option><option value="o">Online</option></select></label>
+ <label>Mode <select id="md"><option value="l">Local (one screen)</option><option value="o">Online</option><option value="b">Vs bot</option></select></label>
  <div id="on" hidden>
   <label>Room code <input type="text" id="rm" maxlength="12" placeholder="empty = new room"></label>
   <label>My side <select id="sd"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
   <small>Side and clock are taken from whoever creates the room.</small>
  </div>
+ <div id="bo" hidden>
+  <label>Opponent <select id="bl"></select></label>
+  <small id="bi"></small>
+  <label>My side <select id="bs"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+  <small>Bot ratings are nominal</small>
+ </div>
+ <label><input type="checkbox" id="cgd" checked> Ask before a move that gets my king killed</label>
  <label><input type="checkbox" id="cck"> Clock (3 min, +30 s per capture)</label>
  <label><input type="checkbox" id="can" checked> Move analysis</label>
  <button class="pri" id="go">Play</button>
@@ -60,6 +77,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
  <div id="bd"></div>
  <div class="pl"><span id="nb"></span><b id="cb"></b></div>
  <div id="st"></div><div id="al"></div>
+ <div id="cf" hidden><span id="cm"></span><div class="bt"><button class="dg" id="cy">Yes, do it</button><button id="cn">Cancel</button></div></div>
  <div class="mv">
   <input type="text" id="mi" placeholder="e2e4" aria-label="Move"><button id="mg">Move</button>
   <button id="dr">Draw</button><button id="rs">Resign</button><button id="cp">Copy moves</button><button id="lk" hidden>Invite link</button><button id="nw">New game</button>
@@ -138,12 +156,19 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 </section>
 </main>
 <script type="module">
-import {newState,moves,play,clockTick,analyze,kingHit,opp,nm} from "./engine.js";
+import {newState,moves,all,play,clockTick,analyze,danger,opp,nm} from "./engine.js";
+import {BOTS,botMove} from "./bot.js";
 const WS_BASE="wss://blitz-rooms.x0or.workers.dev";
 const $=id=>document.getElementById(id),SYM={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
 const LB={brill:["!!","Brilliant","#1baca6"],great:["!","Great move","#5c8bb0"],best:["★","Best move","#96bc4b"],good:["✓","Good move","#96af8b"],inacc:["?!","Inaccuracy","#f7c631"],mistake:["?","Mistake","#ffa459"],blunder:["??","Blunder","#fa412d"],forced:["▪","Only move","#96af8b"]};
-let S=null,cfg={},ws=null,you=null,recv=0,sel=null,fx=null,flip=false,sy=0;
+let S=null,cfg={},ws=null,you=null,recv=0,sel=null,fx=null,flip=false,sy=0,pend=null,bt=0,gid=0,rid=0,bw=null;
+const WHY={
+ king:"Your king gets captured right after this move.",
+ kc:"That's your king's 10th move without a capture. You lose on the spot.",
+ lone:"They can take your last piece and leave you a lone king. Instant loss."
+};
 
+try{bw=new Worker(new URL("./botworker.js",import.meta.url),{type:"module"});}catch(e){bw=null;}
 const fmt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
 const WN=c=>c==="w"?"White":"Black";
 
@@ -158,7 +183,7 @@ function render(){
  const bd=$("bd");bd.innerHTML="";const tg=sel!=null?moves(S.b,sel):[];
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const r=flip?y:7-y,f=flip?7-x:x,i=r*8+f,p=S.b[i],d=document.createElement("div"),bg=fx&&fx.k&&fx.t===i;
-  d.className="sq "+((r+f)%2?"l":"d")+(sel===i?" sel":"")+(S.last&&S.last.includes(i)?" last":"")+(tg.includes(i)?(p?" cap":" hint"):"")+(bg?" hb":"");
+  d.className="sq "+((r+f)%2?"l":"d")+(sel===i?" sel":"")+(S.last&&S.last.includes(i)?" last":"")+(tg.includes(i)?(p?" cap":" hint"):"")+(bg?" hb":"")+(pend&&pend.f===i?" sel":"")+(pend&&pend.d.k===i?" dk":"")+(pend&&pend.d.att.includes(i)?" da":"")+(pend&&pend.t===i?" dt":"");
   d.dataset.i=i;
   if(p)d.innerHTML=`<span class="p ${p.c}">${SYM[p.t]}\uFE0E</span>`;
   if(x===0)d.insertAdjacentHTML("beforeend",`<i class="co r">${r+1}</i>`);
@@ -171,14 +196,17 @@ function render(){
   if(s){const q=s.getBoundingClientRect();s.style.zIndex=5;s.style.transform=`translate(${a.left-q.left}px,${a.top-q.top}px)`;s.getBoundingClientRect();s.style.transition="transform .16s ease-out";s.style.transform="none";}
  }
  const top=flip?"w":"b",bot=flip?"b":"w";
- $("nt").textContent=WN(top)+" · king "+S.kc[top]+"/10";$("nb").textContent=WN(bot)+" · king "+S.kc[bot]+"/10";
+ const lab=c=>WN(c)+(cfg.bot?(c===cfg.bc?" · "+cfg.bot.name+" ("+cfg.bot.elo+")":" · you"):"")+" · king "+S.kc[c]+"/10";
+ $("nt").textContent=lab(top);$("nb").textContent=lab(bot);
  let t;
  if(S.over)t=S.over;
  else if(cfg.on&&!S.started)t="Waiting for opponent. Room code: "+cfg.room;
- else t=WN(S.turn)+" to move"+(S.skips[opp(S.turn)]>0?" (opponent skips "+S.skips[opp(S.turn)]+" more)":"")+(cfg.on&&you==="s"?" · spectating":"")+(cfg.on&&S.draw&&S.draw!==you?" · opponent offers a draw (press Draw to accept)":"")+" · no capture "+S.quiet+"/100";
+ else t=WN(S.turn)+" to move"+(S.skips[opp(S.turn)]>0?" (opponent skips "+S.skips[opp(S.turn)]+" more)":"")+(cfg.on&&you==="s"?" · spectating":"")+(cfg.on&&S.draw&&S.draw!==you?" · opponent offers a draw (press Draw to accept)":"")+" · no capture "+S.quiet+"/100"+(cfg.bot&&S.turn===cfg.bc?" · "+cfg.bot.name+" is thinking…":"");
  $("st").textContent=t;
+ $("cf").hidden=!pend;if(pend)$("cm").textContent="☠ "+WHY[pend.d.why]+" Are you sure?";
  $("lg").textContent=S.log.join(" ");$("lg").scrollTop=1e6;
  clocks();
+ botTurn();
 }
 function set(ns){
  const o=S;S=ns;recv=Date.now();
@@ -187,20 +215,50 @@ function set(ns){
   fx={f,t,k,anim:1};sel=null;
   $("al").innerHTML=k?`${WN(m)}: <b style="color:${LB[k][2]}">${LB[k][0]} ${LB[k][1]}</b> (${nm(f)}${nm(t)})`:"";
  }else if(o&&ns.n===o.n&&ns.turn===o.turn&&ns.over===o.over&&ns.log.length===o.log.length&&ns.draw===o.draw){clocks();return;}
- render();
+ pend=null;render();
+}
+function attempt(f,t){
+ if(cfg.guard){const d=danger(S,f,t);if(d){pend={f,t,d};sel=null;render();return;}}
+ go(f,t);
 }
 function click(i){
- if(!S||S.over||cfg.on&&(!S.started||you!==S.turn))return;
+ if(!S||S.over||cfg.on&&(!S.started||you!==S.turn)||cfg.bot&&S.turn!==cfg.me)return;
  const p=S.b[i];
- if(sel!=null&&moves(S.b,sel).includes(i)){go(sel,i);return;}
+ pend=null;
+ if(sel!=null&&moves(S.b,sel).includes(i)){attempt(sel,i);return;}
  sel=p&&p.c===S.turn?i:null;render();
 }
 function go(f,t){
- sel=null;
+ sel=null;pend=null;
  if(cfg.on){ws.send(JSON.stringify({t:"move",from:f,to:t}));return;}
  const L=S.log.length;clockTick(S,Date.now());
  if(S.log.length!==L||S.over){render();return;}
  const n=structuredClone(S);play(n,f,t,Date.now());set(n);
+}
+function think(Sx,lvl){
+ return new Promise(res=>{
+  if(bw){
+   const w=bw,id=++rid;
+   w.onmessage=e=>{if(e.data.id===id)res(e.data.m);};
+   w.onerror=ev=>{if(ev.preventDefault)ev.preventDefault();if(bw===w)bw=null;res(botMove(Sx,lvl));};
+   w.postMessage({id,S:Sx,lvl});
+  }else res(botMove(Sx,lvl));
+ });
+}
+function botTurn(){
+ if(bt||!cfg.bot||!S||S.over||S.turn!==cfg.bc)return;
+ const g=gid;
+ bt=setTimeout(async()=>{
+  if(g!==gid)return;
+  const t0=Date.now();
+  let m=await think(S,cfg.bot);
+  await new Promise(r=>setTimeout(r,Math.max(0,350-(Date.now()-t0))));
+  if(g!==gid)return;
+  bt=0;
+  if(!S||S.over||S.turn!==cfg.bc)return;
+  if(!m||!S.b[m[0]]||S.b[m[0]].c!==S.turn||!moves(S.b,m[0]).includes(m[1])){const L=all(S.b,S.turn);if(!L.length)return;m=L[Math.floor(Math.random()*L.length)];}
+  go(m[0],m[1]);
+ },250);
 }
 function connect(){
  const sock=ws=new WebSocket(`${WS_BASE}/ws/${cfg.room}?side=${cfg.side}&clock=${cfg.clock?1:0}`);
@@ -208,15 +266,24 @@ function connect(){
  sock.onclose=()=>{if(ws===sock&&S&&!S.over)$("st").textContent="Connection lost. Press New game and rejoin the room.";};
  clearInterval(sy);sy=setInterval(()=>sock.readyState===1&&sock.send('{"t":"sync"}'),1000);
 }
-$("md").onchange=()=>$("on").hidden=$("md").value!=="o";
+BOTS.forEach((b,i)=>$("bl").add(new Option(b.name+" · "+b.elo,i)));
+$("bl").value=3;
+const bio=()=>$("bi").textContent=BOTS[$("bl").value].bio;bio();$("bl").onchange=bio;
+$("md").onchange=()=>{$("on").hidden=$("md").value!=="o";$("bo").hidden=$("md").value!=="b";};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pend){pend=null;render();}});
+$("cy").onclick=()=>{if(!pend)return;const{f,t}=pend;pend=null;go(f,t);};
+$("cn").onclick=()=>{pend=null;render();};
 $("go").onclick=()=>{
- cfg={on:$("md").value==="o",clock:$("cck").checked,an:$("can").checked,side:$("sd").value};
- S=null;fx=null;sel=null;you=null;flip=false;$("al").textContent="";$("er").textContent="";
+ cfg={on:$("md").value==="o",bot:$("md").value==="b"?BOTS[$("bl").value]:null,guard:$("cgd").checked,clock:$("cck").checked,an:$("can").checked,side:$("sd").value};
+ gid++;bt=0;pend=null;
+ S=null;fx=null;sel=null;you=null;flip=false;
+ if(cfg.bot){let sd=$("bs").value;if(sd==="r")sd=Math.random()<.5?"w":"b";cfg.me=sd;cfg.bc=opp(sd);flip=sd==="b";}
+ $("dr").hidden=!!cfg.bot;$("al").textContent="";$("er").textContent="";
  $("setup").hidden=true;$("game").hidden=false;$("lk").hidden=!cfg.on;
  if(cfg.on){cfg.room=($("rm").value.trim()||Math.random().toString(36).slice(2,7)).toLowerCase().replace(/[^a-z0-9-]/g,"");$("st").textContent="Connecting…";connect();}
  else{S=newState(cfg.clock);render();}
 };
-$("nw").onclick=()=>{const w=ws;ws=null;clearInterval(sy);if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
+$("nw").onclick=()=>{gid++;bt=0;pend=null;const w=ws;ws=null;clearInterval(sy);if(w)w.close();S=null;$("setup").hidden=false;$("game").hidden=true;};
 $("dr").onclick=()=>{
  if(!S||S.over)return;
  if(cfg.on)ws.send('{"t":"draw"}');
@@ -225,7 +292,7 @@ $("dr").onclick=()=>{
 $("rs").onclick=()=>{
  if(!S||S.over||!confirm("Resign?"))return;
  if(cfg.on)ws.send('{"t":"resign"}');
- else{const n=structuredClone(S);n.over=WN(S.turn)+" resigned. "+WN(opp(S.turn))+" wins.";set(n);}
+ else{const c=cfg.bot?cfg.me:S.turn,n=structuredClone(S);n.over=WN(c)+" resigned. "+WN(opp(c))+" wins.";n.win=opp(c);set(n);}
 };
 $("cp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.log.join(" ")).then(()=>$("er").textContent="Copied");
 $("lk").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+"?room="+cfg.room).then(()=>$("er").textContent="Link copied");
@@ -234,8 +301,8 @@ function typed(){
  if(!S||S.over){e.textContent="Game over";return;}
  if(!m){e.textContent="Format: e2e4";return;}
  const ix=s=>(s[1]-1)*8+"abcdefgh".indexOf(s[0]),a=ix(m[1]),z=ix(m[2]);
- if(!S.b[a]||S.b[a].c!==S.turn||cfg.on&&(you!==S.turn||!S.started)||!moves(S.b,a).includes(z)){e.textContent="Illegal move";return;}
- e.textContent="";$("mi").value="";go(a,z);
+ if(!S.b[a]||S.b[a].c!==S.turn||cfg.on&&(you!==S.turn||!S.started)||cfg.bot&&S.turn!==cfg.me||!moves(S.b,a).includes(z)){e.textContent="Illegal move";return;}
+ e.textContent="";$("mi").value="";pend=null;attempt(a,z);
 }
 $("mg").onclick=typed;$("mi").onkeydown=e=>{if(e.key==="Enter")typed();};
 setInterval(()=>{

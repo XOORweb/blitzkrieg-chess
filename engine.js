@@ -8,7 +8,7 @@ export function setup(){
  return b;
 }
 export function newState(clockOn){
- return {b:setup(),turn:"w",kc:{w:0,b:0},quiet:0,skips:{w:0,b:0},clk:{w:180000,b:180000},clockOn:!!clockOn,tl:Date.now(),log:[],over:null,last:null,n:0,started:true,draw:null};
+ return {b:setup(),turn:"w",kc:{w:0,b:0},quiet:0,skips:{w:0,b:0},clk:{w:180000,b:180000},clockOn:!!clockOn,tl:Date.now(),log:[],over:null,win:null,last:null,n:0,started:true,draw:null};
 }
 export function moves(b,i){
  const p=b[i],r=i>>3,f=i&7,out=[];
@@ -49,7 +49,7 @@ export function clockTick(S,now){
  if(S.clk[c]<=0){
   S.skips[c]=9;S.clk[c]+=60000;S.turn=opp(c);S.n++;
   S.log.push(W(c)+" is out of time and forfeits 10 turns");
-  if(!hasMoves(S.b,S.turn))S.over=stal(S.turn);
+  if(!hasMoves(S.b,S.turn)){S.over=stal(S.turn);S.win=opp(S.turn);}
  }
 }
 export function play(S,from,to,now){
@@ -60,17 +60,16 @@ export function play(S,from,to,now){
  if(cap){S.quiet=0;S.clk[me]+=30000;}else S.quiet++;
  if(p.t==="K")S.kc[me]=cap?0:S.kc[me]+1;
  const cnt=c=>b.filter(x=>x&&x.c===c).length;
- if(cap&&cap.t==="K")S.over=W(me)+" captured the king and wins!";
- else if(S.kc[me]>=10)S.over=W(me)+"'s king made 10 moves without a capture. "+W(you)+" wins.";
- else if(cnt(you)===1&&b.some(x=>x&&x.c===you&&x.t==="K"))S.over=W(you)+" has only a king left. "+W(me)+" wins.";
+ if(cap&&cap.t==="K"){S.over=W(me)+" captured the king and wins!";S.win=me;}
+ else if(S.kc[me]>=10){S.over=W(me)+"'s king made 10 moves without a capture. "+W(you)+" wins.";S.win=you;}
+ else if(cnt(you)===1&&b.some(x=>x&&x.c===you&&x.t==="K")){S.over=W(you)+" has only a king left. "+W(me)+" wins.";S.win=me;}
  else if(S.quiet>=100)S.over="Draw: fifty moves without a capture.";
  let n=you;
  if(!S.over&&S.skips[you]>0){S.skips[you]--;n=me;}
  S.turn=n;S.tl=now;
- if(!S.over&&!hasMoves(b,n))S.over=stal(n);
+ if(!S.over&&!hasMoves(b,n)){S.over=stal(n);S.win=opp(n);}
 }
 
-/* Анализатор: глубина 2 (мой ход + лучший ответ), материал. Король = победа/поражение. */
 const V={P:1,N:3,B:3,R:5,Q:9,K:0};
 const mv=(b,f,t)=>{const n=b.slice(),p={...n[f]};if(p.t==="P"&&(t>>3)===(p.c==="w"?7:0))p.t="N";n[t]=p;n[f]=null;return n;};
 const ev=(b,c)=>{let s=0,k=0,e=0;for(const p of b)if(p){s+=(p.c===c?1:-1)*V[p.t];if(p.t==="K")p.c===c?k=1:e=1;}return !e?1e4:!k?-1e4:s;};
@@ -88,4 +87,19 @@ export function analyze(b,f,t){
  if(loss===0&&gap>=2&&att&&V[b[f].t]>=3)return"brill";
  if(loss===0&&gap>=2)return"great";
  return loss===0?"best":"good";
+}
+
+
+export function danger(S,from,to){
+ const me=S.turn,you=opp(me),n=structuredClone(S),kIdx=(b,c)=>b.findIndex(p=>p&&p.t==="K"&&p.c===c);
+ const k=S.b[from].t==="K"?from:kIdx(S.b,me);
+ play(n,from,to,S.tl);
+ if(n.over)return n.win===you?{why:"kc",k,att:[]}:null;
+ if(n.turn!==you)return null;
+ const kn=kIdx(n.b,me),hits=all(n.b,you);
+ const att=hits.filter(([,y])=>y===kn).map(([x])=>x);
+ if(att.length)return{why:"king",k,att};
+ const mine=n.b.map((p,i)=>p&&p.c===me&&p.t!=="K"?i:-1).filter(i=>i>=0);
+ if(mine.length===1){const a=hits.filter(([,y])=>y===mine[0]).map(([x])=>x);if(a.length)return{why:"lone",k,att:a};}
+ return null;
 }
