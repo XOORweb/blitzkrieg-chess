@@ -10,7 +10,7 @@ export function setup(){
 export function newState(clockOn){
  return {b:setup(),turn:"w",kc:{w:0,b:0},quiet:0,skips:{w:0,b:0},clk:{w:180000,b:180000},clockOn:!!clockOn,tl:Date.now(),log:[],over:null,win:null,last:null,n:0,started:true,draw:null};
 }
-export const epSq=(b,f,t)=>b[f]&&b[f].t==="P"&&(f&7)!==(t&7)&&(f>>3)!==(t>>3)&&!b[t]?(f&56)|(t&7):t;
+export const epSq=(b,f,t)=>t;
 export const isPromo=(b,f,t)=>!!b[f]&&b[f].t==="P"&&(t>>3)===(b[f].c==="w"?7:0);
 export function moves(b,i){
  const p=b[i],r=i>>3,f=i&7,out=[];
@@ -33,11 +33,9 @@ export function moves(b,i){
   if(free(r+d,f)){out.push((r+d)*8+f);if(r===st&&free(r+2*d,f))out.push((r+2*d)*8+f);}
   const friend=O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c);
   for(const df of[-1,1]){
-   if(friend)add(r,f+df,"m");
+   add(r,f+df,friend?"a":"c");
    add(r+d,f+df,"c");
    if(p.c==="w"?r>1:r<6)add(r-d,f+df,"c");
-   const side=inb(r,f+df)&&b[r*8+f+df];
-   if(side&&side.c!==p.c&&free(r+d,f+df))out.push((r+d)*8+f+df);
   }
  }
  return out;
@@ -59,8 +57,8 @@ export function clockTick(S,now){
 export function play(S,from,to,now,promo){
  const b=S.b,p=b[from],cs=epSq(b,from,to),cap=b[cs],me=S.turn,you=opp(me),up=isPromo(b,from,to);
  b[cs]=null;b[to]=p;b[from]=null;
- if(up)p.t=["R","B","N"].includes(promo)?promo:"N";
- S.n++;S.log.push(nm(from)+nm(to)+(cap?"x":"")+(up?"="+p.t:""));S.last=[from,to];S.draw=null;
+ if(up)p.t=["R","B","N","P"].includes(promo)?promo:"N";
+ S.n++;S.log.push(nm(from)+nm(to)+(cap?"x":"")+(up&&p.t!=="P"?"="+p.t:""));S.last=[from,to];S.draw=null;
  if(cap){S.quiet=0;S.clk[me]+=30000;}else S.quiet++;
  if(p.t==="K")S.kc[me]=cap||b.filter(x=>x&&x.c===me).length>6?0:S.kc[me]+1;
  const cnt=c=>b.filter(x=>x&&x.c===c).length;
@@ -83,8 +81,8 @@ const sc=(b,f,t,c,pr)=>{
  let m=1e5;for(const[x,y]of r)m=Math.min(m,ev(mv(n,x,y),c));return m;
 };
 export function review(b,f,t,promo){
- const c=b[f].c,L=all(b,c),up=isPromo(b,f,t)?promo||"N":undefined;
- const S=L.flatMap(([x,y])=>(isPromo(b,x,y)?["R","B","N"]:[undefined]).map(pr=>[sc(b,x,y,c,pr),x,y,pr])).sort((a,z)=>z[0]-a[0]);
+ const c=b[f].c,L=all(b,c),up=isPromo(b,f,t)?promo||"P":undefined;
+ const S=L.flatMap(([x,y])=>(isPromo(b,x,y)?["R","B","N","P"]:[undefined]).map(pr=>[sc(b,x,y,c,pr),x,y,pr])).sort((a,z)=>z[0]-a[0]);
  const pl=S.find(s=>s[1]===f&&s[2]===t&&s[3]===up)[0],best=S[0][0],loss=best-pl,next=S.find(s=>s[1]!==S[0][1]||s[2]!==S[0][2]),gap=next?best-next[0]:0;
  const n=mv(b,f,t,up),att=all(n,opp(c)).some(([x,y])=>epSq(n,x,y)===t);
  const out=k=>({k,best:loss>=.5?[S[0][1],S[0][2],S[0][3]]:null});

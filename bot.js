@@ -27,7 +27,7 @@ function load(b){
 }
 
 const to=m=>m>>6&63;
-const victim=m=>{const f=m&63,t=to(m);return ab(A[f])===1&&(f&7)!==(t&7)&&(f>>3)!==(t>>3)&&!A[t]?(f&56)|(t&7):t;};
+const victim=to;
 
 function pawn(i,r,f,s,co,out){
  const d=s,st=s===1?1:6;
@@ -38,12 +38,12 @@ function pawn(i,r,f,s,co,out){
   if(free(r+d,f)){add((r+d)*8+f);if(r===st&&free(r+2*d,f))out.push(i|((r+2*d)*8+f)<<6);}
   let friend=false;
   for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
-  if(friend)for(const df of[-1,1])if(free(r,f+df))out.push(i|(r*8+f+df)<<6);
+  if(friend)for(const df of[-1,1])if(free(r,f+df))add(r*8+f+df);
  }
  for(const df of[-1,1]){
   cap(r+d,f+df);
   if(s===1?r>1:r<6)cap(r-d,f+df);
-  if(at(r,f+df)&&A[r*8+f+df]*s<0&&at(r+d,f+df)&&!A[(r+d)*8+f+df])add((r+d)*8+f+df);
+  cap(r,f+df);
  }
 }
 

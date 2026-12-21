@@ -61,7 +61,11 @@ body.dg,body.dg *{cursor:grabbing!important}
 .da{box-shadow:inset 0 0 0 3px #d62828,inset 0 0 0 100px rgba(214,40,40,.22)}
 .dt{outline:3px solid #d62828;outline-offset:-3px;z-index:7}
 @keyframes shk{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(-2px,1px) rotate(-5deg)}40%{transform:translate(2px,-1px) rotate(5deg)}60%{transform:translate(-1px,-2px) rotate(-4deg)}80%{transform:translate(2px,1px) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
-#pr button{border:1px solid #b9c8d6;border-radius:8px}
+#bd{position:relative}
+.promo{position:absolute;width:12.5%;height:50%;display:flex;flex-direction:column;z-index:20;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+.promo button{flex:1;min-height:0;padding:0;border:0;border-bottom:1px solid #b9c8d6;border-radius:0;background:#fff;font-size:9cqw;line-height:1;cursor:pointer}
+.promo button:hover{background:#d6ebff}
+.promo small{display:block;font-size:2.4cqw;color:#333}
 #cf{margin:8px 0;padding:8px 10px;border:2px solid #d62828;background:#fff1f0;color:#7a0d0d;font-weight:600}
 #cf[hidden]{display:none}
 #cf .bt{margin-top:6px;display:flex;gap:8px}
@@ -144,7 +148,6 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
  <div id="bd"></div>
  <div class="pl"><span id="nb"></span><b id="cb"></b></div>
  <div id="st"></div><div id="al"></div>
- <div id="pr" class="mv" hidden><b>Promote to:</b><button data-p="R">Rook</button><button data-p="B">Bishop</button><button data-p="N">Knight</button><button data-p="">Cancel</button></div>
  <div id="cf" hidden><span id="cm"></span><div class="bt"><button class="dg" id="cy">Yes, do it</button><button id="cn">Cancel</button></div></div>
  <div class="mv">
   <input type="text" id="mi" placeholder="e2e4" aria-label="Move"><button id="mg">Move</button>
@@ -216,9 +219,9 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <li>A pawn moves one square forward, provided the square is empty</li>
 <li>If a pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.</li>
 <li>From its starting position, it may advance two squares, provided both squares are empty.</li>
-<li>It captures an enemy one square diagonally forward, or if an enemy figure is horizontally close from it, it can capture it by moving diagonally above it (El passant)</li>
+<li>A pawn captures diagonally forward, or laterally (sideways)</li>
 <li>If a pawn crosses the second or the seventh row, it can capture diagonally backwards</li>
-<li>If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen by the player choosing</li>
+<li>If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen, by the player's choosing (or it may stay a pawn)</li>
 </ul>
 
 <h4>The king</h4>
@@ -365,7 +368,12 @@ function render(){
  else if(cfg.on&&!S.started)t="Waiting for opponent. Room code: "+cfg.room;
  else t=WN(S.turn)+" to move"+(S.skips[opp(S.turn)]>0?" (opponent skips "+S.skips[opp(S.turn)]+" more)":"")+(cfg.on&&you==="s"?" · spectating":"")+(cfg.on&&S.draw&&S.draw!==you?" · opponent offers a draw (press Draw to accept)":"")+" · no capture "+S.quiet+"/100"+(cfg.bot&&S.turn===cfg.bc?" · "+cfg.bot.name+" is thinking…":"");
  $("st").textContent=t;
- $("pr").hidden=!ask;
+ if(ask){
+  const x=flip?7-(ask.t&7):ask.t&7,atTop=((ask.t>>3)===7)!==flip,m=document.createElement("div");
+  m.className="promo";m.style.left=x*12.5+"%";m.style[atTop?"top":"bottom"]="0";
+  m.innerHTML=[["R","Rook"],["B","Bishop"],["N","Knight"],["P","Keep pawn"]].map(([k,n])=>`<button data-p="${k}" title="${n}" aria-label="${n}"><span class="p ${S.turn}">${SYM[k]}\uFE0E</span>${k==="P"?"<small>keep</small>":""}</button>`).join("");
+  bd.appendChild(m);
+ }
  $("cf").hidden=!pend;if(pend)$("cm").textContent="☠ "+WHY[pend.d.why]+" Are you sure?";
  $("lg").textContent=S.log.join(" ");$("lg").scrollTop=1e6;
  clocks();
@@ -509,7 +517,7 @@ $("bl").value=3;
 const bio=()=>$("bi").textContent=BOTS[$("bl").value].bio;bio();$("bl").onchange=bio;
 $("md").onchange=()=>{$("on").hidden=$("md").value!=="o";$("bo").hidden=$("md").value!=="b";};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(pend||ask)){pend=null;ask=null;render();}});
-$("pr").onclick=e=>{const b=e.target.closest("button");if(!b||!ask)return;const{f,t}=ask;ask=null;if(b.dataset.p&&canMove())attempt(f,t,b.dataset.p);else render();};
+BD.addEventListener("click",e=>{const b=e.target.closest(".promo button");if(!b||!ask)return;const{f,t}=ask;ask=null;if(canMove())attempt(f,t,b.dataset.p);else render();});
 $("cy").onclick=()=>{if(!pend)return;const{f,t,p}=pend;pend=null;go(f,t,p);};
 $("cn").onclick=()=>{pend=null;render();};
 function resetFloat(){
@@ -542,7 +550,7 @@ $("rs").onclick=()=>{
 $("cp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.log.join(" ")).then(()=>$("er").textContent="Copied");
 $("lk").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+"?room="+cfg.room).then(()=>$("er").textContent="Link copied");
 function typed(){
- const m=$("mi").value.trim().toLowerCase().match(/^([a-h][1-8])\s*-?\s*([a-h][1-8])\s*=?\s*([rbn])?$/),e=$("er");
+ const m=$("mi").value.trim().toLowerCase().match(/^([a-h][1-8])\s*-?\s*([a-h][1-8])\s*=?\s*([rbnp])?$/),e=$("er");
  if(!S||S.over){e.textContent="Game over";return;}
  if(!m){e.textContent="Format: e2e4";return;}
  const ix=s=>(s[1]-1)*8+"abcdefgh".indexOf(s[0]),a=ix(m[1]),z=ix(m[2]);
