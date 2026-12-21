@@ -45,6 +45,11 @@ function gen(s,co){
   const v=A[i];if(!v||sg(v)!==s)continue;
   const t=v*s,r=i>>3,f=i&7;
   if(t===1){pawn(i,r,f,s,co,out);continue;}
+  if((t===2||t===3)&&!co){
+   let friend=false;
+   for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
+   if(friend)for(const df of[-1,1])if(at(r,f+df)&&!A[r*8+f+df])out.push(i|(r*8+f+df)<<6);
+  }
   if(t===2||t===6){
    for(const[dr,df]of t===2?KN:AL){
     const rr=r+dr,ff=f+df;if(!at(rr,ff))continue;
