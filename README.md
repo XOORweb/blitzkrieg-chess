@@ -33,7 +33,7 @@ The game ends in a draw only according to the rules described in section 4.
 | Knight  | Moves in an L-shape: two squares in one direction, then one square at a right angle. It jumps over other pieces.
 | Pawns   | See below. |
 
-If a piece stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square, just like a pawn.
+If a piece stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
 
 **Pawns**
 - A pawn moves one square forward, provided the square is empty
