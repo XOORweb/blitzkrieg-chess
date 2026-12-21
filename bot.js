@@ -210,7 +210,6 @@ function pokePenalty(m,s){
 
 const sq=t=>(t.charCodeAt(1)-49)*8+t.charCodeAt(0)-97;
 
-// штрафы только на корневом ходу
 function penalty(m,s,prev){
  const f=m&63,t=to(m),mover=ab(A[f]),cp=ab(A[victim(m)]);
  let pen=pokePenalty(m,s);

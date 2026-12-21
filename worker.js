@@ -1,4 +1,4 @@
-// Introduces players in a room to each other. Game traffic never goes through here.
+
 import {DurableObject} from "cloudflare:workers";
 
 export class Room extends DurableObject{

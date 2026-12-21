@@ -43,7 +43,6 @@ export function joinRoom(o){
    else if(m.t==="draw"&&pl&&!S.over){if(S.draw&&S.draw!==c)S.over="Draw by agreement.";else S.draw=c;}
    else if(m.t==="rematch"&&pl&&S.over){
     if(S.rm&&S.rm!==c){
-     // both agreed: fresh board, players swap colours
      const flipC=x=>x==="w"?"b":x==="b"?"w":x;
      hc=flipC(hc);for(const[k,v]of conns)conns.set(k,flipC(v));
      S=newState(o.clock);S.host=hc;
