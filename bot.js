@@ -1,8 +1,8 @@
-
 export const BOTS=[
  {id:"pigeon", name:"Pigeon",      elo:300, bio:"Look at that! A bird!", depth:1,qs:0,noise:6,  rnd:.55,ms:200},
  {id:"pusher", name:"David", elo:600, bio:"Holy greed",                       depth:1,qs:0,noise:2.5,rnd:.25,ms:200},
  {id:"someone",  name:"Marthin", elo:900, bio:"Whoever he is",              depth:2,qs:0,noise:1.5,rnd:.12,ms:300},
+ {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all, however, not that good to be set by default",     depth:2,qs:1,noise:1.1,rnd:.08,ms:350,safe:true},
  {id:"average",    name:"Average",    elo:1200,bio:"Probably the same level as you",                                    depth:2,qs:2,noise:.8, rnd:.04,ms:400},
  {id:"mid",    name:"Mid",         elo:1500,bio:"Boring as hell",                  depth:3,qs:3,noise:.5, rnd:.01,ms:600},
  {id:"try",    name:"Tryhard",     elo:1800,bio:"Someone watched too much chess content",                            depth:3,qs:4,noise:.2, rnd:0,  ms:900},
@@ -133,6 +133,17 @@ function qs(al,be,s,ply,d){
  return best;
 }
 
+function hangsKing(m,s){
+ const f=m&63,t=m>>6,p=A[f],cp=A[t],si=s===1?0:1;
+ if(cp&&ab(cp)===6)return false;
+ if(ab(p)===6&&!cp&&KC[si]+1>=10)return true;
+ A[t]=(p===1&&t>>3===7)||(p===-1&&t>>3===0)?2*s:p;A[f]=0;
+ let bad=false;
+ for(const x of gen(-s,true))if(ab(A[x>>6])===6){bad=true;break;}
+ A[f]=p;A[t]=cp;
+ return bad;
+}
+
 const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.732;
 
 export function botMove(S,lvl,opts){
@@ -141,7 +152,11 @@ export function botMove(S,lvl,opts){
  KC=[S.kc.w,S.kc.b];
  let ms=gen(s,false);
  if(!ms.length)return null;
- if(Math.random()<lvl.rnd){const m=ms[Math.floor(Math.random()*ms.length)];return[m&63,m>>6];}
+ if(Math.random()<lvl.rnd){
+  let pool=ms;
+  if(lvl.safe){const ok=ms.filter(x=>!hangsKing(x,s));if(ok.length)pool=ok;}
+  const m=pool[Math.floor(Math.random()*pool.length)];return[m&63,m>>6];
+ }
  QD=lvl.qs;nodes=0;abort=false;
  deadline=Date.now()+((opts&&opts.ms)||lvl.ms);
  ms=order(ms);
