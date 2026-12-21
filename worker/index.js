@@ -32,7 +32,12 @@ export class Room extends DurableObject{
   let m;try{m=JSON.parse(raw);}catch{return;}
   const S=this.S,c=ws.deserializeAttachment()?.c,now=Date.now();
   if(!S)return;
+  const n=S.n;
   clockTick(S,now);
+  if(m.t==="sync"){
+ if(S.n!==n)await this.save();
+ this.bcast();return;
+}
   const pl=c==="w"||c==="b";
   if(m.t==="move"&&!S.over&&S.started&&c===S.turn&&Number.isInteger(m.from)&&Number.isInteger(m.to)&&S.b[m.from]?.c===c&&moves(S.b,m.from).includes(m.to))play(S,m.from,m.to,now);
   else if(m.t==="resign"&&pl&&!S.over)S.over=(c==="w"?"White":"Black")+" resigned. "+(c==="w"?"Black":"White")+" wins.";
