@@ -80,18 +80,23 @@ function order(ms){
 
 function ev(s){
  let sc=0,mat=[0,0],kp=[-1,-1];
+ const und=[0,0],qo=[0,0];
  for(let i=0;i<64;i++){
   const v=A[i];if(!v)continue;
   const c=sg(v),t=v*c,r=i>>3,f=i&7,rel=c===1?r:7-r,si=c===1?0:1;
   const mid=3.5-Math.max(Math.abs(r-3.5),Math.abs(f-3.5));
   let x=VAL[t];mat[si]+=VAL[t];
   if(t===1)x+=.008*rel*rel+(f>1&&f<6?.06*Math.min(rel-1,3):0);
-  else if(t===2||t===3){x+=.09*mid;if(rel===0)x-=.25;}
+  else if(t===2||t===3){x+=.09*mid;if(rel===0){x-=.25;und[si]++;}}
   else if(t===4){if(rel===6)x+=.2;}
-  else if(t===5)x+=.02*mid;
+  else if(t===5){x+=.02*mid;if(rel>1)qo[si]=1;}
   else kp[si]=i;
+
+  if(t!==6&&OR.some(([dr,df])=>at(r+dr,f+df)&&A[(r+dr)*8+f+df]*c>0))x+=.03;
   sc+=c*x;
  }
+
+ sc-=.12*(und[0]*qo[0]-und[1]*qo[1]);
  for(let si=0;si<2;si++){
   const k=kp[si];if(k<0)continue;
   const c=si?-1:1,r=k>>3,f=k&7,rel=si?7-r:r;
@@ -102,7 +107,9 @@ function ev(s){
  }
  const diff=mat[0]-mat[1];
  sc+=diff*4/(mat[0]+mat[1]+20);
- sc+=.03*(KC[1]*KC[1]-KC[0]*KC[0]);
+ // первые 3 хода королём подряд ничего не стоят
+ const k0=Math.max(0,KC[0]-3),k1=Math.max(0,KC[1]-3);
+ sc+=.06*(k1*k1-k0*k0);
  return s*sc;
 }
 
@@ -165,6 +172,17 @@ function qs(al,be,s,ply,d){
 
 const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.732;
 
+function pokePenalty(m,s){
+ const f=m&63,t=m>>6,p=A[f];
+ if(A[t])return 0;
+ A[t]=p;A[f]=0;
+ const check=hitsKing(s);
+ A[f]=p;A[t]=0;
+ if(!check)return 0;
+ const early=Math.max(0,Math.min(1,(PC[0]+PC[1]-20)/10));
+ return .15+.6*early;
+}
+
 export function botMove(S,lvl,opts){
  load(S.b);
  const s=S.turn==="w"?1:-1;
@@ -180,8 +198,10 @@ export function botMove(S,lvl,opts){
   canAbort=d>1;
   const cur=[];let best=-INF;
   for(const m of ms){
-   const sc=child(m,s,d-1,best===-INF?-INF:best-margin,INF,0,false);
+   const pen=pokePenalty(m,s);
+   let sc=child(m,s,d-1,best===-INF?-INF:best-margin+pen,INF,0,false);
    if(abort)break;
+   if(Math.abs(sc)<WIN/2)sc-=pen;
    cur.push([m,sc]);if(sc>best)best=sc;
   }
   if(abort)break;
