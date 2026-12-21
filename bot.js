@@ -45,7 +45,7 @@ function gen(s,co){
   const v=A[i];if(!v||sg(v)!==s)continue;
   const t=v*s,r=i>>3,f=i&7;
   if(t===1){pawn(i,r,f,s,co,out);continue;}
-  if((t===2||t===3)&&!co){
+  if(t===3&&!co){
    let friend=false;
    for(const[dr,df]of OR){const rr=r+dr,ff=f+df;if(at(rr,ff)){const u=A[rr*8+ff];if(u&&sg(u)===s){friend=true;break;}}}
    if(friend)for(const df of[-1,1])if(at(r,f+df)&&!A[r*8+f+df])out.push(i|(r*8+f+df)<<6);
@@ -123,7 +123,7 @@ function child(m,s,d,al,be,ply,q){
  const king=ab(p)===6,kc0=KC[si];
  A[t]=(p===1&&t>>3===7)||(p===-1&&t>>3===0)?2*s:p;A[f]=0;
  if(cp)PC[oi]--;
- KC[si]=king&&!cp?kc0+1:0;
+ KC[si]=king&&!cp&&PC[si]<=6?kc0+1:0;
  let sc;
  if(king&&KC[si]>=10)sc=-WIN+ply;
  else if(PC[oi]===1)sc=WIN-ply;

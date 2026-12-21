@@ -27,7 +27,7 @@ export function moves(b,i){
  else if(p.t==="N")for(const[dr,df]of[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]])add(r+dr,f+df,"a");
  if(p.t!=="P"){
 
-  if((p.t==="B"||p.t==="N")&&O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c))
+  if(p.t==="B"&&O.some(([dr,df])=>inb(r+dr,f+df)&&b[(r+dr)*8+f+df]&&b[(r+dr)*8+f+df].c===p.c))
    for(const df of[-1,1])add(r,f+df,"m");
  }else{
   const d=p.c==="w"?1:-1,st=p.c==="w"?1:6;
@@ -61,7 +61,7 @@ export function play(S,from,to,now){
  if(p.t==="P"&&(to>>3)===(me==="w"?7:0))p.t="N";
  S.n++;S.log.push(nm(from)+nm(to)+(cap?"x":""));S.last=[from,to];S.draw=null;
  if(cap){S.quiet=0;S.clk[me]+=30000;}else S.quiet++;
- if(p.t==="K")S.kc[me]=cap?0:S.kc[me]+1;
+ if(p.t==="K")S.kc[me]=cap||b.filter(x=>x&&x.c===me).length>6?0:S.kc[me]+1;
  const cnt=c=>b.filter(x=>x&&x.c===c).length;
  if(cap&&cap.t==="K"){S.over=W(me)+" captured the king and wins!";S.win=me;}
  else if(S.kc[me]>=10){S.over=W(me)+"'s king made 10 moves without a capture. "+W(you)+" wins.";S.win=you;}

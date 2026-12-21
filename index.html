@@ -123,7 +123,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <li><b>You capture the opponent's King.</b> The King can be captured just like any other piece (see section 3).</li>
 <li><b>You force the opponent into a state with no legal moves (stalemate).</b> If the player whose turn it is cannot make any legal move, the <i>other</i> player wins</li>
 <li><b>The opponent's King is left with no other pieces.</b> A player whose King is the only remaining piece loses immediately.</li>
-<li><b>The opponent's King moves ten times total without making a capture.</b> That player loses.</li>
+<li><b>The opponent's King moves ten times total without making a capture while having five or fewer other pieces.</b> That player loses.</li>
 </ol>
 <p>The game ends in a draw only according to the rules described in section 4.</p>
 
@@ -147,7 +147,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <tr><td>Pawns</td><td>See below.</td></tr>
 </table>
 
-<li></b>If a piece stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.<b><li>
+<p>If a Bishop or a Pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.</p>
 
 <h4>Pawns</h4>
 <ul>
@@ -164,7 +164,7 @@ section.rules{margin-top:28px;border-top:1px solid #14202b;padding-top:12px}
 <li><b>No move is prohibited due to threats against the King.</b> The King may move into a square that is under attack by the opponent. Any piece may be moved, even if doing so exposes one's own King to the risk of capture.</li>
 <li><b>When your King is under attack,</b> you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn. (unless, for some reason, they choose not to)</li>
 <li><b>The King alone leads to defeat.</b> If a player has no pieces remaining other than the King, they lose the game immediately.</li>
-<li><b>If a player moves their King ten times</b> without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning.</li>
+<li><b>If a player moves their King ten times</b> without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning. This rule applies only when the player has five or fewer pieces besides the King; earlier King moves are not counted.</li>
 </ul>
 
 <h3>4. Draw</h3>
@@ -279,7 +279,7 @@ function render(){
  }
  if(fx&&fx.anim)animMove();
  const top=flip?"w":"b",bot=flip?"b":"w";
- const lab=c=>WN(c)+(cfg.bot?(c===cfg.bc?" · "+cfg.bot.name+" ("+cfg.bot.elo+")":" · you"):"")+" · king "+S.kc[c]+"/10";
+ const lab=c=>WN(c)+(cfg.bot?(c===cfg.bc?" · "+cfg.bot.name+" ("+cfg.bot.elo+")":" · you"):"")+(S.b.filter(p=>p&&p.c===c).length<=6?" · king "+S.kc[c]+"/10":"");
  $("nt").textContent=lab(top);$("nb").textContent=lab(bot);
  let t;
  if(S.over)t=S.over;

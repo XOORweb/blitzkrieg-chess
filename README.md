@@ -11,7 +11,7 @@ You win if any of the following occurs:
 1. **You capture the opponent's King.** The King can be captured just like any other piece (see section 3).
 2. **You force the opponent into a state with no legal moves (stalemate).** If the player whose turn it is cannot make any legal move, the *other* player wins
 3. **The opponent's King is left with no other pieces.** A player whose King is the only remaining piece loses immediately.
-4. **The opponent's King moves ten times total without making a capture.** That player loses. 
+4. **The opponent's King moves ten times total without making a capture while having five or fewer other pieces.** That player loses. 
 
 The game ends in a draw only according to the rules described in section 4.
 
@@ -33,7 +33,7 @@ The game ends in a draw only according to the rules described in section 4.
 | Knight  | Moves in an L-shape: two squares in one direction, then one square at a right angle. It jumps over other pieces.
 | Pawns   | See below. |
 
-If a piece stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
+If a Bishop or a Pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
 
 **Pawns**
 - A pawn moves one square forward, provided the square is empty
@@ -49,7 +49,7 @@ In standard chess, if a King is placed in "checkmate" (meaning it has no escape)
 - **No move is prohibited due to threats against the King.** The King may move into a square that is under attack by the opponent. Any piece may be moved, even if doing so exposes one's own King to the risk of capture.
 - **When your King is under attack,** you may respond in any way you choose, by moving any of your pieces, even one that ignores the threat. If you fail to remove the danger, the opponent will capture your King on their turn, and you will lose the game (unless, for some reason, they choose not to)
 - **The King alone leads to defeat.** If a player has no pieces remaining other than the King, they lose the game immediately. 
-- **If a player moves their King ten times** without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning.
+- **If a player moves their King ten times** without capturing any piece during any of those moves, that player loses. If the King captures a piece, the move count resets to the beginning. This rule applies only when the player has five or fewer pieces besides the King; earlier King moves are not counted.
 
 ## 4. Draw
 
