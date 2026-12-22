@@ -1,6 +1,5 @@
 ## This is a website for the Blitzkrieg Chess Modification
 You can try it out currently at https://blitzkrieg-chess.x0or.workers.dev/
-
 # Blitzkrieg Chess Rules
 A variation of chess, devised to be more enjoyable and closer to reality.
 *If a rule isn't listed here, it does not exist.*
@@ -39,7 +38,7 @@ The game ends in a draw only according to the rules described in section 4.
 - From its starting position, it may advance two squares, provided both squares are empty.
 - A pawn captures diagonally forward, or laterally (sideways)
 - If a pawn crosses the second or the seventh row, it can capture diagonally backwards
-- If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen, by the player's choosing (or it may stay a pawn)
+- If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen by the player's choosing
 
 **The king**
 
