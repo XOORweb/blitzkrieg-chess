@@ -35,7 +35,7 @@ export function moves(b,i){
   for(const df of[-1,1]){
    add(r,f+df,friend?"a":"c");
    add(r+d,f+df,"c");
-   if(p.c==="w"?r>1:r<6)add(r-d,f+df,"c");
+   if(p.c==="w"?r<2:r>5)add(r-d,f+df,"c");
   }
  }
  return out;

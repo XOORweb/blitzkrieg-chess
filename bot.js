@@ -43,7 +43,7 @@ function pawn(i,r,f,s,co,out){
  }
  for(const df of[-1,1]){
   cap(r+d,f+df);
-  if(s===1?r>1:r<6)cap(r-d,f+df);
+  if(s===1?r<2:r>5)cap(r-d,f+df);
   cap(r,f+df);
  }
 }

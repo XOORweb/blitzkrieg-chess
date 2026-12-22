@@ -37,7 +37,7 @@ The game ends in a draw only according to the rules described in section 4.
 - If a pawn stands next to a friendly piece (vertically or horizontally), it may also step one square sideways onto an empty square.
 - From its starting position, it may advance two squares, provided both squares are empty.
 - A pawn captures diagonally forward, or laterally (sideways)
-- If a pawn crosses the second or the seventh row, it can capture diagonally backwards
+- If a pawn stands on the first or the second row (row 8 or 7 for black), it can capture diagonally backwards
 - If a pawn reaches first squares of opponents sides (row 8, or 1, depends on the side of the pawn), it can get promoted to any piece, except the king and the queen by the player's choosing
 
 **The king**
