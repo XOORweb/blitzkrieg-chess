@@ -1,13 +1,14 @@
+
 export const BOTS=[
- {id:"pigeon", name:"Pigeon",      elo:300, bio:"Look at that! A bird!", depth:1,qs:6,noise:0.6,err:0.35,loss:2,ms:200,blunder:3},
- {id:"pusher", name:"David", elo:600, bio:"Holy greed",                       depth:1,qs:8,noise:0.35,err:0.25,loss:1.2,ms:300,blunder:1.5},
- {id:"someone",  name:"Marthin", elo:900, bio:"Whoever he is",              depth:2,qs:8,noise:0.25,err:0.2,loss:0.8,ms:500,blunder:1},
- {id:"default",    name:"Default",       elo:1050,bio:"The most balanced of all",     depth:2,qs:8,noise:0.18,err:0.12,loss:0.6,ms:600,blunder:0},
- {id:"average",    name:"Average",    elo:1200,bio:"Probably the same level as you",                                    depth:3,qs:8,noise:0.14,err:0.1,loss:0.5,ms:800,blunder:0},
- {id:"mid",    name:"Mid",         elo:1500,bio:"Boring as hell",                  depth:3,qs:8,noise:0.1,err:0.05,loss:0.35,ms:1000,blunder:0},
- {id:"try",    name:"Tryhard",     elo:1800,bio:"Someone watched too much chess content",                            depth:4,qs:8,noise:0.05,err:0.02,loss:0.25,ms:1400,blunder:0},
- {id:"engine",   name:"Engine",    elo:2100,bio:"Simplistic Engine",                                   depth:5,qs:10,noise:0.02,err:0,loss:0,ms:2000,blunder:0},
- {id:"painter",  name:"A painter",  elo:2400,bio:"Uhh, a painter that was.. i cannot continue this sentence",                                     depth:7,qs:10,noise:0,err:0,loss:0,ms:3000,blunder:0},
+ {id:"pigeon",  name:"Pigeon",    elo:300, bio:"Look at that! A bird!", depth:1,qs:2,temp:1.2, habit:1,  focus:.55,loss:2.5, ms:200, blunder:3},
+ {id:"pusher",  name:"David",     elo:600, bio:"Holy greed",            depth:1,qs:3,temp:.8,  habit:1,  focus:.7, loss:1.8, ms:300, blunder:1.5},
+ {id:"someone", name:"Marthin",   elo:900, bio:"Whoever he is",         depth:2,qs:3,temp:.6,  habit:.9, focus:.78,loss:1.4, ms:500, blunder:1},
+ {id:"default", name:"Default",   elo:1050,bio:"The most balanced of all",depth:2,qs:4,temp:.45,habit:.8,focus:.85,loss:1.1, ms:600, blunder:.5},
+ {id:"average", name:"Average",   elo:1200,bio:"Probably the same level as you",depth:2,qs:5,temp:.32,habit:.7,focus:.9,loss:.9,ms:800, blunder:0},
+ {id:"mid",     name:"Mid",       elo:1500,bio:"Boring as hell",        depth:3,qs:5,temp:.22, habit:.5, focus:.95,loss:.65,ms:1000,blunder:0},
+ {id:"try",     name:"Tryhard",   elo:1800,bio:"Someone watched too much chess content",depth:3,qs:8,temp:.12,habit:.3,focus:1,loss:.4,ms:1400,blunder:0},
+ {id:"engine",  name:"Engine",    elo:2100,bio:"Simplistic Engine",     depth:5,qs:10,temp:.04,habit:0, focus:1,  loss:.15,ms:2000,blunder:0},
+ {id:"painter", name:"A painter", elo:2400,bio:"Uhh, a painter that was.. i cannot continue this sentence",depth:7,qs:10,temp:0,habit:0,focus:1,loss:0,ms:3000,blunder:0},
 ];
 
 const TY={P:1,N:2,B:3,R:4,Q:5,K:6};
@@ -195,8 +196,6 @@ function see(m,s){
  return net;
 }
 
-const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.732;
-
 function pokePenalty(m,s){
  const f=m&63,t=to(m),p=A[f];
  if(A[victim(m)])return 0;
@@ -228,6 +227,22 @@ function penalty(m,s,prev){
  return pen;
 }
 
+function habit(m,s,last){
+ const f=m&63,t=to(m),mover=ab(A[f]),cp=ab(A[victim(m)]);
+ let h=0;
+ if(cp){h+=.3+.05*VAL[cp];if(last===t)h+=.4;}
+ else{
+  const fwd=((t>>3)-(f>>3))*s;
+  if(fwd>0&&mover!==6)h+=.1;
+  if(fwd<0)h-=.25;
+  if(fwd===0&&mover===1)h-=.2;
+ }
+ if(mover!==6&&exchange(f,-s)>0)h+=.35;
+ return h;
+}
+
+const pickRandom=a=>a[Math.floor(Math.random()*a.length)];
+
 export function botMove(S,lvl,opts){
  load(S.b);
  const s=S.turn==="w"?1:-1;
@@ -237,7 +252,8 @@ export function botMove(S,lvl,opts){
  QD=lvl.qs;nodes=0;abort=false;
  deadline=Date.now()+((opts&&opts.ms)||lvl.ms);
  ms=order(ms);
- const prev=(S.log||[]).filter(x=>/^[a-h][1-8][a-h][1-8]/.test(x)).at(-2);
+ const moves=(S.log||[]).filter(x=>/^[a-h][1-8][a-h][1-8]/.test(x));
+ const prev=moves.at(-2),last=moves.length?sq(moves.at(-1).slice(2,4)):-1;
  const pens=new Map(ms.map(m=>[m,penalty(m,s,prev)]));
  const margin=lvl.loss+.05;
  let done=null;
@@ -259,21 +275,21 @@ export function botMove(S,lvl,opts){
   ms=cur.map(x=>x[0]);
   if(best>=WIN-100)break;
  }
- const top=done[0][1],out=unpack;
- if(Math.abs(top)>WIN/2)return out(done[0][0]);
+ const top=done[0][1];
+ if(Math.abs(top)>WIN/2)return unpack(done[0][0]);
 
  let cand=done.filter(x=>x[2]&&x[1]>=top-margin);
  const safe=cand.filter(x=>see(x[0],s)>=-lvl.blunder);
  if(safe.length&&(see(done[0][0],s)>=-lvl.blunder||top-safe[0][1]<1.5))cand=safe;
 
- if(Math.random()<lvl.err){
-  const pool=cand.filter(x=>x[1]>=top-lvl.loss);
-  if(pool.length)return out(pool[Math.floor(Math.random()*pool.length)][0]);
- }
- let pick=cand[0][0],bs=-Infinity;
- for(const[m,sc]of cand){
-  const v=sc+gauss()*lvl.noise;
-  if(v>bs){bs=v;pick=m;}
- }
- return out(pick);
+ const free=cand.filter(x=>x[1]>=top-.5&&A[victim(x[0])]&&see(x[0],s)>=2);
+ if(free.length&&Math.random()<lvl.focus)return unpack(free[0][0]);
+
+ if(!lvl.temp)return unpack(cand[0][0]);
+ const val=cand.map(x=>x[1]+.35*lvl.habit*habit(x[0],s,last));
+ const max=Math.max(...val);
+ const w=val.map(v=>Math.exp((v-max)/lvl.temp));
+ let r=Math.random()*w.reduce((a,b)=>a+b,0);
+ for(let i=0;i<cand.length;i++){r-=w[i];if(r<=0)return unpack(cand[i][0]);}
+ return unpack(pickRandom(cand)[0]);
 }
